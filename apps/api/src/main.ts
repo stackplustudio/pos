@@ -1,3 +1,10 @@
+import * as dotenv from 'dotenv';
+import * as path from 'path';
+
+// Muat environment variables dari apps/api/.env
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config({ path: path.resolve(process.cwd(), 'apps/api/.env') });
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 

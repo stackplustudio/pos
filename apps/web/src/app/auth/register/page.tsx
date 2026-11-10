@@ -50,6 +50,13 @@ export default function RegisterPage() {
       toast.success("Registrasi berhasil! Selamat datang di NusaKasir.");
       router.push("/dashboard");
     } catch (error: unknown) {
+      if (axios.isAxiosError(error) && !error.response) {
+        const networkError = "Gagal terhubung ke server backend (port 3001). Pastikan API sedang berjalan.";
+        setErrorMsg(networkError);
+        toast.error(networkError);
+        return;
+      }
+
       const message =
         axios.isAxiosError<{ message?: unknown }>(error) &&
         typeof error.response?.data?.message === "string"
