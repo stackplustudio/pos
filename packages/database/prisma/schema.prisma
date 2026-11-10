@@ -70,11 +70,13 @@ model Tenant {
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
-  password  String
+  password  String?
   name      String?
   no_hp     String?
   role      Role     @default(KASIR)
   pin_kasir String?
+  googleId  String?  @unique
+  avatar    String?
   status    String   @default("ACTIVE") 
 
   tenantId  String?

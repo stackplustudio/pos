@@ -68,8 +68,9 @@ function LoginContent() {
     }
   };
 
-  const handleGoogleMock = () => {
-    toast("Login Google belum dihubungkan. Gunakan email untuk masuk.");
+  const handleGoogleLogin = () => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+    window.location.href = `${apiUrl}/auth/google`;
   };
 
   return (
@@ -206,7 +207,7 @@ function LoginContent() {
 
         <button
           type="button"
-          onClick={handleGoogleMock}
+          onClick={handleGoogleLogin}
           className="inline-flex h-10 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-lg border border-brand-line bg-brand-surface px-4 text-xs font-medium text-brand-ink-dark transition-colors duration-150 hover:bg-brand-surface-alt focus-visible:ring-2 focus-visible:ring-brand-primary"
         >
           <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4 shrink-0">
@@ -230,13 +231,22 @@ function LoginContent() {
           <span>Masuk dengan Google</span>
         </button>
 
-        <Link
-          href="/"
-          className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-brand-ink-muted transition-colors hover:text-brand-primary"
-        >
-          <ArrowLeft size={14} aria-hidden="true" />
-          <span>Kembali ke beranda</span>
-        </Link>
+        <div className="mt-6 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-ink-muted transition-colors hover:text-brand-primary"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>Kembali ke beranda</span>
+          </Link>
+
+          <Link
+            href="/auth/register"
+            className="text-xs font-medium text-brand-primary transition-colors hover:text-brand-primary-dark"
+          >
+            Belum punya akun? <span className="underline underline-offset-2">Daftar</span>
+          </Link>
+        </div>
       </section>
     </div>
   );
