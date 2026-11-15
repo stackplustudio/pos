@@ -22,6 +22,8 @@ export class OrdersService {
       nama_pelanggan?: string;
       no_hp_pelanggan?: string;
       status?: OrderStatus;
+      channel?: any;
+      commissionAmount?: number;
       items: any[];
     },
   ) {
@@ -60,6 +62,8 @@ export class OrdersService {
           discountId: data.discountId,
           pajak,
           total,
+          channel: data.channel || 'DIRECT',
+          commissionAmount: data.commissionAmount || 0,
           metode_bayar: data.metode_bayar,
           nama_pelanggan: data.nama_pelanggan,
           no_hp_pelanggan: data.no_hp_pelanggan,

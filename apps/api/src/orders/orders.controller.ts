@@ -34,6 +34,8 @@ export class OrdersController {
       nama_pelanggan?: string;
       no_hp_pelanggan?: string;
       status?: OrderStatus;
+      channel?: any;
+      commissionAmount?: number;
       items: any[];
     },
   ) {

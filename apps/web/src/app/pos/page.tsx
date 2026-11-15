@@ -28,6 +28,13 @@ import {
   RefreshCw,
   ChefHat,
   User,
+  Share2,
+  Lock,
+  Award,
+  BookOpen,
+  MessageSquare,
+  ExternalLink,
+  Send,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -124,6 +131,28 @@ interface TodayOrder {
   table?: { nomor_meja: string } | null;
 }
 
+interface ChannelConfig {
+  id: string;
+  channel: string;
+  nama: string;
+  markupPersen: number;
+  komisiPersen: number;
+  isActive: boolean;
+}
+
+interface ApproverUser {
+  id: string;
+  name: string;
+  role: string;
+}
+
+interface LoyaltyProgram {
+  minSpend: number;
+  stampsForReward: number;
+  rewardNote: string;
+  isActive: boolean;
+}
+
 export default function POSPage() {
   const router = useRouter();
 
@@ -132,15 +161,34 @@ export default function POSPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Mode Layanan & Meja (Sprint 2)
+  // Mode Layanan & Meja (Sprint 2 & V2 Channel Order)
   const [orderType, setOrderType] = useState<"TAKEAWAY" | "DINE_IN">("TAKEAWAY");
   const [tables, setTables] = useState<Table[]>([]);
   const [selectedTableId, setSelectedTableId] = useState("");
+  const [channels, setChannels] = useState<ChannelConfig[]>([]);
+  const [selectedChannel, setSelectedChannel] = useState<string>("DIRECT");
 
-  // Metode Pembayaran & Kasir (Sprint 2)
-  const [metodeBayar, setMetodeBayar] = useState<"TUNAI" | "QRIS">("TUNAI");
+  // Metode Pembayaran & Kasir (Sprint 2 & V2 Kasbon)
+  const [metodeBayar, setMetodeBayar] = useState<"TUNAI" | "QRIS" | "KASBON">("TUNAI");
   const [uangDiterima, setUangDiterima] = useState("");
   const [isQrisModalOpen, setIsQrisModalOpen] = useState(false);
+
+  // States Approval PIN Dialog (V2 - FR-205)
+  const [approvers, setApprovers] = useState<ApproverUser[]>([]);
+  const [selectedApproverId, setSelectedApproverId] = useState("");
+  const [approvalPin, setApprovalPin] = useState("");
+  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  const [pinPromptMessage, setPinPromptMessage] = useState("");
+  const [onPinApproved, setOnPinApproved] = useState<((pin: string) => void) | null>(null);
+
+  // States Loyalty Stamp & Marketing Consent (V2 - FR-213)
+  const [loyaltyProgram, setLoyaltyProgram] = useState<LoyaltyProgram | null>(null);
+  const [marketingConsent, setMarketingConsent] = useState(false);
+
+  // States Struk Digital & WhatsApp (V2 - FR-201)
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+  const [lastReceiptToken, setLastReceiptToken] = useState<string | null>(null);
+  const [isSendingWa, setIsSendingWa] = useState(false);
 
   // States Shift
   const [activeShift, setActiveShift] = useState<Shift | null>(null);
@@ -193,6 +241,9 @@ export default function POSPage() {
     fetchDiscounts();
     fetchTables();
     fetchTenantSettings();
+    fetchChannels();
+    fetchApprovers();
+    fetchLoyaltyProgram();
 
     // Inisialisasi status koneksi & listener online/offline
     setIsOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
@@ -325,6 +376,35 @@ export default function POSPage() {
     }
   };
 
+  const fetchChannels = async () => {
+    try {
+      const res = await api.get("/channels");
+      setChannels(res.data || []);
+    } catch {
+      // ignore
+    }
+  };
+
+  const fetchApprovers = async () => {
+    try {
+      const res = await api.get("/audit/approvers");
+      const list = res.data || [];
+      setApprovers(list);
+      if (list.length > 0) setSelectedApproverId(list[0].id);
+    } catch {
+      // ignore
+    }
+  };
+
+  const fetchLoyaltyProgram = async () => {
+    try {
+      const res = await api.get("/loyalty/program");
+      setLoyaltyProgram(res.data);
+    } catch {
+      // ignore
+    }
+  };
+
   const fetchTodayOrders = async () => {
     setIsLoadingHistory(true);
     try {
@@ -372,7 +452,17 @@ export default function POSPage() {
     }
   };
 
+  // V2: Channel Config & Komisi
+  const activeChannelConfig = channels.find((c) => c.channel === selectedChannel);
+  const channelMarkup = activeChannelConfig ? activeChannelConfig.markupPersen : 0;
+
+  const getMenuPriceForChannel = (basePrice: number) => {
+    if (!channelMarkup || channelMarkup === 0) return basePrice;
+    return Math.round(basePrice * (1 + channelMarkup / 100));
+  };
+
   const addToCart = (menu: MenuItem) => {
+    const adjustedPrice = getMenuPriceForChannel(menu.harga_jual);
     setCart((prev) => {
       const existing = prev.find((item) => item.id === menu.id);
       if (existing) {
@@ -380,7 +470,7 @@ export default function POSPage() {
           item.id === menu.id ? { ...item, qty: item.qty + 1 } : item
         );
       }
-      return [...prev, { ...menu, qty: 1, catatan: "" }];
+      return [...prev, { ...menu, harga_jual: adjustedPrice, qty: 1, catatan: "" }];
     });
   };
 
@@ -423,11 +513,21 @@ export default function POSPage() {
   const pajak = Math.round(subtotalSetelahDiskon * taxRate);
   const total = subtotalSetelahDiskon + pajak;
 
+  // Komisi Channel & Estimasi Loyalty Stamp (V2 - FR-204 & FR-213)
+  const commissionAmount = activeChannelConfig
+    ? Math.round(total * (activeChannelConfig.komisiPersen / 100))
+    : 0;
+
+  const estimatedStamps =
+    loyaltyProgram?.isActive && loyaltyProgram?.minSpend > 0
+      ? Math.floor(total / loyaltyProgram.minSpend)
+      : 0;
+
   // Kalkulasi Uang Diterima & Kembalian
   const nominalUangDiterima = parseInt(uangDiterima, 10) || 0;
   const kembalian = Math.max(0, nominalUangDiterima - total);
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (approverPinValue?: string) => {
     if (cart.length === 0) return;
 
     if (orderType === "DINE_IN" && !selectedTableId) {
@@ -440,10 +540,17 @@ export default function POSPage() {
       return;
     }
 
+    if (metodeBayar === "KASBON" && (!customerName.trim() || !customerPhone.trim())) {
+      toast.error("Nama dan No. WhatsApp pelanggan wajib diisi untuk transaksi kasbon");
+      return;
+    }
+
     const payload = {
       tipe: orderType,
       tableId: orderType === "DINE_IN" ? selectedTableId : undefined,
       metode_bayar: metodeBayar,
+      channel: selectedChannel,
+      commissionAmount,
       discountId: selectedDiscount?.id,
       diskon_nominal: diskonNominal,
       nama_pelanggan: customerName.trim() || undefined,
@@ -468,7 +575,7 @@ export default function POSPage() {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date()),
-      tipe: orderType === "DINE_IN" ? "Dine-In" : "Takeaway",
+      tipe: selectedChannel !== "DIRECT" ? selectedChannel : orderType === "DINE_IN" ? "Dine-In" : "Takeaway",
       nomorMeja: orderType === "DINE_IN" ? selectedTable?.nomor_meja || null : null,
       metodeBayar,
       uangDiterima: metodeBayar === "TUNAI" ? nominalUangDiterima : total,
@@ -510,9 +617,45 @@ export default function POSPage() {
     }
 
     try {
-      await api.post("/orders", payload);
-      toast.success("Transaksi berhasil dicatat!");
+      // Jika kasbon, catat kasbon dan verifikasi credit limit (FR-211)
+      if (metodeBayar === "KASBON") {
+        await api.post("/ledgers/customers/kasbon", {
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          amount: total,
+          ...(approverPinValue && { approverPin: approverPinValue }),
+        });
+      }
 
+      const res = await api.post("/orders", payload);
+      const createdOrder = res.data;
+      setLastOrderId(createdOrder.id);
+
+      // Ambil struk digital link (FR-201)
+      try {
+        const rcRes = await api.get(`/whatsapp/receipt-token/${createdOrder.id}`);
+        setLastReceiptToken(rcRes.data?.token || null);
+      } catch {
+        // ignore
+      }
+
+      // Catat loyalty stamp otomatis jika opt-in / terdaftar (FR-213)
+      if (customerPhone.trim() && loyaltyProgram?.isActive && estimatedStamps > 0) {
+        try {
+          await api.post("/loyalty/stamps/add", {
+            orderId: createdOrder.id,
+            orderTotal: total,
+            customerName: customerName.trim() || undefined,
+            customerPhone: customerPhone.trim(),
+            marketingConsent,
+          });
+          toast.success(`+${estimatedStamps} Stamp loyalitas ditambahkan ke pelanggan!`);
+        } catch {
+          // ignore
+        }
+      }
+
+      toast.success("Transaksi berhasil dicatat!");
       setLastOrder(receiptData);
       setCart([]);
       setSelectedDiscount(null);
@@ -522,9 +665,23 @@ export default function POSPage() {
       checkActiveShift();
       fetchTables();
       setIsReceiptModalOpen(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      const msg = error?.response?.data?.message || "";
+
+      // Jika kasbon melebihi limit kredit -> buka dialog PIN Approval Manager (FR-211 Skenario 3)
+      if (error?.response?.status === 403 && msg.includes("PIN")) {
+        setPinPromptMessage(msg);
+        setOnPinApproved(() => (pin: string) => {
+          handleCheckout(pin);
+        });
+        setIsPinModalOpen(true);
+        setIsProcessing(false);
+        return;
+      }
+
       // Fallback: Jika koneksi mendadak putus saat kirim request
-      if (!navigator.onLine || !err?.response) {
+      if (!navigator.onLine || !error?.response) {
         const offlineItem: OfflineOrder = {
           id: `OFFLINE-${Date.now()}`,
           createdAt: new Date().toISOString(),
@@ -546,10 +703,35 @@ export default function POSPage() {
         setUangDiterima("");
         setIsReceiptModalOpen(true);
       } else {
-        toast.error("Transaksi gagal diproses.");
+        toast.error(msg || "Transaksi gagal diproses.");
       }
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleSendWhatsAppReceipt = async () => {
+    if (!lastOrder?.noHpPelanggan) {
+      toast.error("Nomor WhatsApp pelanggan belum diisi");
+      return;
+    }
+
+    setIsSendingWa(true);
+    try {
+      if (lastOrderId) {
+        await api.post(`/whatsapp/receipt/${lastOrderId}`, {
+          phone: lastOrder.noHpPelanggan,
+        });
+        toast.success("Struk WhatsApp berhasil dikirim ke nomor pelanggan!");
+      }
+    } catch {
+      // Fallback: buka wa.me langsung dengan ringkasan struk & tautan struk digital
+      const cleanPhone = lastOrder.noHpPelanggan.replace(/\D/g, "");
+      const receiptUrl = lastReceiptToken ? `${window.location.origin}/r/${lastReceiptToken}` : "";
+      const waMsg = `Halo Kak ${lastOrder.namaPelanggan || ""}! Terima kasih telah berkunjung di ${tenantInfo.nama_bisnis}. Total tagihan: ${formatRp(lastOrder.total)}. Lihat struk digital: ${receiptUrl}`;
+      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(waMsg)}`, "_blank");
+    } finally {
+      setIsSendingWa(false);
     }
   };
 
@@ -566,21 +748,38 @@ export default function POSPage() {
       toast.error("Alasan pembatalan (void) wajib diisi");
       return;
     }
+    if (!selectedApproverId || !approvalPin) {
+      toast.error("Pilih Manager dan masukkan 6-digit PIN Approval");
+      return;
+    }
 
     setIsSubmittingVoid(true);
     try {
+      // 1. Verifikasi PIN Approval Manager (FR-205 Skenario 2)
+      await api.post("/audit/verify-pin", {
+        approverId: selectedApproverId,
+        pin: approvalPin,
+        action: "VOID_TRANSACTION",
+        targetId: orderToVoid.id,
+        reason: voidReason.trim(),
+      });
+
+      // 2. Eksekusi Pembatalan Order
       await api.post(`/orders/${orderToVoid.id}/void`, {
         alasan: voidReason.trim(),
       });
 
-      toast.success(`Transaksi #${orderToVoid.id.slice(-6).toUpperCase()} dibatalkan. Stok dikembalikan.`);
+      toast.success(
+        `Transaksi #${orderToVoid.id.slice(-6).toUpperCase()} berhasil di-void dengan persetujuan Manager.`
+      );
       setIsVoidModalOpen(false);
+      setApprovalPin("");
       fetchTodayOrders();
       checkActiveShift();
       fetchTables();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
-      toast.error(err.response?.data?.message || "Gagal membatalkan transaksi");
+      toast.error(err.response?.data?.message || "Gagal membatalkan transaksi / PIN salah");
     } finally {
       setIsSubmittingVoid(false);
     }
@@ -814,6 +1013,41 @@ export default function POSPage() {
             </span>
           </div>
 
+          {/* V2: Channel Selector (Direct / Ojek Online) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setSelectedChannel("DIRECT")}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors flex items-center gap-1 shrink-0 ${
+                selectedChannel === "DIRECT"
+                  ? "bg-brand-primary text-white"
+                  : "bg-brand-surface-alt text-brand-ink hover:text-brand-ink-dark border border-brand-line"
+              }`}
+            >
+              <span>Langsung</span>
+            </button>
+            {channels
+              .filter((c) => c.isActive)
+              .map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => setSelectedChannel(ch.channel)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors flex items-center gap-1 shrink-0 ${
+                    selectedChannel === ch.channel
+                      ? "bg-brand-primary text-white"
+                      : "bg-brand-surface-alt text-brand-ink hover:text-brand-ink-dark border border-brand-line"
+                  }`}
+                >
+                  <Share2 size={11} />
+                  <span>{ch.nama}</span>
+                  {ch.markupPersen > 0 && (
+                    <span className="text-[9px] opacity-80">(+{ch.markupPersen}%)</span>
+                  )}
+                </button>
+              ))}
+          </div>
+
           {/* Toggle Layanan (Dine-In vs Takeaway) */}
           <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-brand-line bg-brand-surface-alt p-1">
             <button
@@ -929,6 +1163,26 @@ export default function POSPage() {
                     placeholder="No WA (0812...)"
                     className="h-8 text-xs font-medium"
                   />
+                </div>
+
+                {/* V2: Checkbox Opt-in WA & Estimasi Stamp */}
+                <div className="col-span-2 pt-1 border-t border-brand-line/40 space-y-1">
+                  <label className="flex items-center gap-1.5 cursor-pointer text-[10px] text-brand-ink-dark">
+                    <input
+                      type="checkbox"
+                      checked={marketingConsent}
+                      onChange={(e) => setMarketingConsent(e.target.checked)}
+                      className="rounded border-brand-line-strong text-brand-primary focus:ring-brand-primary size-3"
+                    />
+                    <span>Setuju terima promosi via WhatsApp (Opt-in)</span>
+                  </label>
+
+                  {estimatedStamps > 0 && (
+                    <div className="flex items-center gap-1 text-[10px] text-indigo-700 font-semibold bg-indigo-50 px-2 py-0.5 rounded">
+                      <Award size={12} className="text-indigo-600" />
+                      <span>Pelanggan berhak dapat +{estimatedStamps} Stempel Loyalitas</span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1052,33 +1306,45 @@ export default function POSPage() {
             </div>
           </div>
 
-          {/* Selector Metode Pembayaran (Sprint 2) */}
+          {/* Selector Metode Pembayaran (Sprint 2 & V2 Kasbon) */}
           <div className="space-y-2 border-t border-brand-line pt-2">
             <p className="text-[11px] font-semibold text-brand-ink-dark">Metode Pembayaran:</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => setMetodeBayar("TUNAI")}
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-colors ${
+                className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                   metodeBayar === "TUNAI"
                     ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
                     : "border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt"
                 }`}
               >
-                <Banknote size={15} aria-hidden="true" />
-                <span>Uang Tunai (Cash)</span>
+                <Banknote size={13} aria-hidden="true" />
+                <span>Tunai</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMetodeBayar("QRIS")}
-                className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition-colors ${
+                className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                   metodeBayar === "QRIS"
                     ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
                     : "border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt"
                 }`}
               >
-                <QrCode size={15} aria-hidden="true" />
-                <span>QRIS / Dompet Digital</span>
+                <QrCode size={13} aria-hidden="true" />
+                <span>QRIS</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMetodeBayar("KASBON")}
+                className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
+                  metodeBayar === "KASBON"
+                    ? "border-amber-600 bg-amber-50 text-amber-700 font-bold"
+                    : "border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt"
+                }`}
+              >
+                <BookOpen size={13} aria-hidden="true" />
+                <span>Kasbon</span>
               </button>
             </div>
 
@@ -1133,7 +1399,7 @@ export default function POSPage() {
                   </span>
                 </div>
               </div>
-            ) : (
+            ) : metodeBayar === "QRIS" ? (
               <div className="flex items-center justify-between rounded-lg border border-brand-line bg-brand-surface-alt p-3 text-xs">
                 <div className="flex items-center gap-2">
                   <QrCode size={18} className="text-brand-primary" aria-hidden="true" />
@@ -1150,13 +1416,23 @@ export default function POSPage() {
                   Buka QR
                 </button>
               </div>
+            ) : (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs space-y-1">
+                <p className="font-bold flex items-center gap-1.5 text-amber-900">
+                  <BookOpen size={14} className="text-amber-700" />
+                  Buku Piutang Kasbon Pelanggan
+                </p>
+                <p className="text-[11px] text-amber-800">
+                  Tagihan akan dibebankan ke saldo kasbon pelanggan. Jika melampaui limit kredit, akan memerlukan PIN Approval Manager.
+                </p>
+              </div>
             )}
           </div>
 
           {/* Tombol Final Eksekusi Transaksi */}
           <Button
             type="button"
-            onClick={handleCheckout}
+            onClick={() => handleCheckout()}
             disabled={
               cart.length === 0 ||
               isProcessing ||
@@ -1353,24 +1629,51 @@ export default function POSPage() {
               </p>
             </div>
 
-            {/* Aksi Modal */}
-            <div className="flex gap-2.5 print:hidden">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="flex-1"
-              >
-                Tutup
-              </Button>
-              <Button
-                type="button"
-                onClick={handlePrint}
-                className="flex-1 gap-2"
-              >
-                <Printer size={16} aria-hidden="true" />
-                <span>Cetak Struk</span>
-              </Button>
+            {/* Aksi Modal Struk V2 */}
+            <div className="space-y-2 print:hidden">
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsReceiptModalOpen(false)}
+                  className="flex-1"
+                >
+                  Tutup
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handlePrint}
+                  className="flex-1 gap-1.5"
+                >
+                  <Printer size={15} aria-hidden="true" />
+                  <span>Cetak Struk</span>
+                </Button>
+              </div>
+
+              {/* Tombol Kirim WA & Tautan Struk Digital */}
+              {lastOrder.noHpPelanggan && (
+                <Button
+                  type="button"
+                  onClick={handleSendWhatsAppReceipt}
+                  disabled={isSendingWa}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs font-semibold h-9"
+                >
+                  <Send size={14} />
+                  <span>{isSendingWa ? "Mengirim WA..." : "Kirim Struk via WhatsApp"}</span>
+                </Button>
+              )}
+
+              {lastReceiptToken && (
+                <a
+                  href={`/r/${lastReceiptToken}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 w-full py-1.5 text-xs font-semibold text-brand-primary hover:underline text-center"
+                >
+                  <ExternalLink size={13} />
+                  <span>Buka Struk Digital Publik</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -1499,6 +1802,45 @@ export default function POSPage() {
                 />
               </div>
 
+              {/* V2: Otorisasi PIN Manager (FR-205 Skenario 2) */}
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                  <Lock size={14} className="text-amber-700" />
+                  <span>Otorisasi PIN Manager (Wajib)</span>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-amber-900">
+                    Pilih Manager / Owner
+                  </label>
+                  <select
+                    value={selectedApproverId}
+                    onChange={(e) => setSelectedApproverId(e.target.value)}
+                    className="h-8 w-full rounded border border-amber-300 bg-white px-2 text-xs text-brand-ink-dark outline-none"
+                  >
+                    {approvers.map((app) => (
+                      <option key={app.id} value={app.id}>
+                        {app.name} ({app.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-amber-900">
+                    Masukkan 6-Digit PIN
+                  </label>
+                  <Input
+                    type="password"
+                    maxLength={6}
+                    required
+                    value={approvalPin}
+                    onChange={(e) => setApprovalPin(e.target.value)}
+                    placeholder="••••••"
+                    className="h-8 text-center font-mono tracking-widest text-sm bg-white border-amber-300"
+                  />
+                </div>
+              </div>
+
               <div className="mt-6 flex justify-end gap-2.5">
                 <Button
                   type="button"
@@ -1513,6 +1855,85 @@ export default function POSPage() {
                   className="bg-danger text-white hover:bg-danger/90"
                 >
                   {isSubmittingVoid ? "Memproses…" : "Konfirmasi Void"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DIALOG PIN APPROVAL REUSABLE (V2 - FR-205 & FR-211) */}
+      {isPinModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface p-5 shadow-md space-y-4">
+            <div className="flex items-center gap-2 text-brand-primary">
+              <Lock size={20} />
+              <h3 className="text-base font-bold text-brand-ink-dark">Persetujuan PIN Manager</h3>
+            </div>
+            <p className="text-xs text-brand-ink-muted leading-relaxed">
+              {pinPromptMessage || "Tindakan ini memerlukan otorisasi PIN 6-digit dari Manager atau Owner."}
+            </p>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (onPinApproved) {
+                  onPinApproved(approvalPin);
+                  setIsPinModalOpen(false);
+                  setApprovalPin("");
+                }
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-brand-ink-dark">
+                  Pilih Manager / Owner
+                </label>
+                <select
+                  value={selectedApproverId}
+                  onChange={(e) => setSelectedApproverId(e.target.value)}
+                  className="h-9 w-full rounded border border-brand-line bg-brand-surface px-2.5 text-xs text-brand-ink-dark"
+                >
+                  {approvers.map((app) => (
+                    <option key={app.id} value={app.id}>
+                      {app.name} ({app.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-brand-ink-dark">
+                  6-Digit PIN Approval
+                </label>
+                <Input
+                  type="password"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  value={approvalPin}
+                  onChange={(e) => setApprovalPin(e.target.value)}
+                  placeholder="••••••"
+                  className="h-10 text-center font-mono tracking-widest text-base"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsPinModalOpen(false);
+                    setApprovalPin("");
+                  }}
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-brand-primary text-white font-semibold"
+                >
+                  Setujui
                 </Button>
               </div>
             </form>

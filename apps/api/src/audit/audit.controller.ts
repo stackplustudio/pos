@@ -62,6 +62,15 @@ export class AuditController {
   }
 
   /**
+   * Mengambil daftar Manager & Owner yang dapat menyetujui approval (PIN)
+   */
+  @Get('audit/approvers')
+  @Roles(Role.OWNER, Role.MANAGER, Role.KASIR)
+  getApprovers(@Request() req: any) {
+    return this.auditService.getApprovers(req.user.tenantId);
+  }
+
+  /**
    * Verifikasi PIN approval (FR-205 Skenario 2 & 3)
    * Dipakai saat kasir request void/diskon melebihi batas
    */

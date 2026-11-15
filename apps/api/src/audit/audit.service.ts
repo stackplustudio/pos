@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 interface PinAttemptStore {
@@ -32,6 +33,24 @@ export class AuditService {
       data: { approvalPinHash: hash },
     });
     return { success: true, message: 'PIN approval berhasil diatur' };
+  }
+
+  /**
+   * Mendapatkan daftar Manager & Owner yang dapat memberikan approval
+   */
+  async getApprovers(tenantId: string) {
+    return this.prisma.user.findMany({
+      where: {
+        tenantId,
+        role: { in: [Role.OWNER, Role.MANAGER] },
+      },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+      },
+      orderBy: { name: 'asc' },
+    });
   }
 
   /**
