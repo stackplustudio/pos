@@ -175,9 +175,17 @@ describe('ChannelsService', () => {
   describe('findPricesForChannel', () => {
     it('should return prices for specified channel', async () => {
       mockPrisma.channelPrice.findMany.mockResolvedValue([
-        { id: 'cp1', channel: OrderChannel.GOFOOD, price: 22000, menuItem: { id: 'm1', nama: 'Kopi', harga_jual: 18000 } },
+        {
+          id: 'cp1',
+          channel: OrderChannel.GOFOOD,
+          price: 22000,
+          menuItem: { id: 'm1', nama: 'Kopi', harga_jual: 18000 },
+        },
       ]);
-      const result = await service.findPricesForChannel('t1', OrderChannel.GOFOOD);
+      const result = await service.findPricesForChannel(
+        't1',
+        OrderChannel.GOFOOD,
+      );
       expect(result).toHaveLength(1);
       expect(result[0].price).toBe(22000);
     });
@@ -195,7 +203,10 @@ describe('ChannelsService', () => {
               qty: 2,
               menuItem: {
                 recipes: [
-                  { jumlah_takaran: 10, ingredient: { harga_beli_terakhir: 500 } },
+                  {
+                    jumlah_takaran: 10,
+                    ingredient: { harga_beli_terakhir: 500 },
+                  },
                 ],
               },
             },
@@ -203,7 +214,11 @@ describe('ChannelsService', () => {
         },
       ]);
 
-      const report = await service.getChannelReport('t1', '2026-12-01', '2026-12-31');
+      const report = await service.getChannelReport(
+        't1',
+        '2026-12-01',
+        '2026-12-31',
+      );
       expect(report).toHaveLength(1);
       expect(report[0].channel).toBe(OrderChannel.GOFOOD);
       expect(report[0].omzet).toBe(44000);

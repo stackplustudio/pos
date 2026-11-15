@@ -26,6 +26,10 @@ import {
   Share2,
   Sparkles,
   MessageSquare,
+  ClipboardCheck,
+  BookOpen,
+  CalendarDays,
+  Award,
 } from "lucide-react";
 import Cookies from "js-cookie";
 
@@ -84,11 +88,17 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       title: "Operasional",
       items: [
         { name: "Kitchen Display (KDS)", href: "/dashboard/kds", icon: ChefHat, roles: ["OWNER", "MANAGER", "KASIR"] },
+        { name: "Pre-Order & Katering", href: "/dashboard/pre-orders", icon: CalendarDays, roles: ["OWNER", "MANAGER", "KASIR"] },
         { name: "Manajemen Meja", href: "/dashboard/tables", icon: LayoutGrid, roles: ["OWNER", "MANAGER", "KASIR"] },
         { name: "Inventory", href: "/dashboard/inventory", icon: Package, roles: ["OWNER", "MANAGER"] },
+        { name: "Daftar Belanja", href: "/dashboard/purchase-list", icon: ShoppingBag, roles: ["OWNER", "MANAGER"] },
+        { name: "Stok Opname", href: "/dashboard/inventory/opname", icon: ClipboardCheck, roles: ["OWNER", "MANAGER"] },
         { name: "Supplier", href: "/dashboard/suppliers", icon: Truck, roles: ["OWNER", "MANAGER"] },
         { name: "Purchase Order", href: "/dashboard/purchase-orders", icon: ShoppingBag, roles: ["OWNER", "MANAGER"] },
+        { name: "Buku Kasbon & Hutang", href: "/dashboard/ledgers", icon: BookOpen, roles: ["OWNER", "MANAGER", "KASIR"] },
         { name: "Multi-Channel", href: "/dashboard/channels", icon: Share2, roles: ["OWNER", "MANAGER"] },
+        { name: "Alert Margin", href: "/dashboard/margins", icon: TrendingDown, roles: ["OWNER", "MANAGER"] },
+        { name: "Loyalty & Promo", href: "/dashboard/loyalty", icon: Award, roles: ["OWNER", "MANAGER"] },
         { name: "Audit Kasir", href: "/dashboard/audit/cashier", icon: ShieldCheck, roles: ["OWNER", "MANAGER"] },
         { name: "Promo & Diskon", href: "/dashboard/discounts", icon: Tag, roles: ["OWNER", "MANAGER"] },
         { name: "Pegawai", href: "/dashboard/users", icon: Users, roles: ["OWNER", "MANAGER"] },

@@ -1,0 +1,259 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import {
+  TrendingDown,
+  AlertTriangle,
+  CheckCircle2,
+  DollarSign,
+  ArrowUpRight,
+  HelpCircle,
+  RefreshCw,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { api } from "@/lib/axios";
+import toast from "react-hot-toast";
+
+interface MarginAlert {
+  menuItemId: string;
+  nama: string;
+  hargaJual: number;
+  hpp: number;
+  targetMarginBps: number;
+  currentMarginBps: number;
+  suggestedPrice: number;
+  isMarginDown: boolean;
+  marginGapBps: number;
+}
+
+interface IncompleteHppMenu {
+  menuItemId: string;
+  nama: string;
+  missingIngredients: string[];
+}
+
+export default function MarginsPage() {
+  const [alerts, setAlerts] = useState<MarginAlert[]>([]);
+  const [incompleteHpp, setIncompleteHpp] = useState<IncompleteHppMenu[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isApplying, setIsApplying] = useState<string | null>(null);
+
+  const fetchMarginAlerts = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await api.get("/margins/alerts");
+      setAlerts(res.data?.alerts || []);
+      setIncompleteHpp(res.data?.incompleteHppMenus || []);
+    } catch {
+      toast.error("Gagal memuat alert margin");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMarginAlerts();
+  }, [fetchMarginAlerts]);
+
+  const handleApplyPrice = async (item: MarginAlert) => {
+    setIsApplying(item.menuItemId);
+    try {
+      await api.post("/margins/apply-price", {
+        menuItemId: item.menuItemId,
+        newPrice: item.suggestedPrice,
+        reason: `Penerapan otomatis rekomendasi margin target (${item.targetMarginBps / 100}%)`,
+      });
+
+      toast.success(
+        `Harga ${item.nama} diperbarui menjadi Rp ${item.suggestedPrice.toLocaleString("id-ID")}`
+      );
+      fetchMarginAlerts();
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      toast.error(error?.response?.data?.message || "Gagal memperbarui harga");
+    } finally {
+      setIsApplying(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
+            <TrendingDown className="w-7 h-7 text-amber-600" />
+            Alert Margin & Saran Harga Jual
+          </h1>
+          <p className="text-sm text-neutral-500 mt-1">
+            Deteksi otomatis menu dengan margin turun akibat kenaikan harga beli bahan baku & rekomendasi harga baru.
+          </p>
+        </div>
+
+        <Button
+          variant="outline"
+          onClick={fetchMarginAlerts}
+          disabled={isLoading}
+          className="text-neutral-700"
+        >
+          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
+          Segarkan Data
+        </Button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card className="border-amber-200 bg-amber-50/40">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-amber-800 font-semibold uppercase tracking-wider">
+                Menu Margin di Bawah Target
+              </p>
+              <h3 className="text-2xl font-bold text-amber-950 mt-1 font-mono">
+                {alerts.length} Menu
+              </h3>
+              <p className="text-xs text-amber-700 mt-1">
+                Margin aktual lebih rendah dari target minimum yang ditentukan
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-neutral-200">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider">
+                HPP Belum Lengkap
+              </p>
+              <h3 className="text-2xl font-bold text-neutral-800 mt-1 font-mono">
+                {incompleteHpp.length} Menu
+              </h3>
+              <p className="text-xs text-neutral-500 mt-1">
+                Memiliki bahan resep yang belum dicatat harga beli terakhirnya
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-neutral-100 flex items-center justify-center text-neutral-500">
+              <HelpCircle className="w-6 h-6" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Margin Alerts List */}
+      <Card>
+        <CardHeader className="border-b border-neutral-100 pb-4">
+          <CardTitle className="text-base font-semibold text-neutral-900 flex items-center gap-2">
+            <DollarSign className="w-5 h-5 text-indigo-600" />
+            Daftar Menu Membutuhkan Penyesuaian Harga
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {alerts.length === 0 ? (
+            <div className="text-center py-12">
+              <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
+              <h4 className="font-semibold text-neutral-800">Semua Margin Sehat!</h4>
+              <p className="text-sm text-neutral-500 mt-1">
+                Tidak ada menu aktif yang marginnya berada di bawah target minimum.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left font-medium">
+                  <tr>
+                    <th className="p-4">Menu</th>
+                    <th className="p-4 text-right">HPP</th>
+                    <th className="p-4 text-right">Harga Saat Ini</th>
+                    <th className="p-4 text-center">Margin vs Target</th>
+                    <th className="p-4 text-right">Saran Harga Jual</th>
+                    <th className="p-4 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {alerts.map((item) => {
+                    const currentPct = (item.currentMarginBps / 100).toFixed(1);
+                    const targetPct = (item.targetMarginBps / 100).toFixed(0);
+
+                    return (
+                      <tr key={item.menuItemId} className="hover:bg-neutral-50/50">
+                        <td className="p-4 font-semibold text-neutral-900">{item.nama}</td>
+                        <td className="p-4 text-right font-mono text-neutral-600">
+                          Rp {item.hpp.toLocaleString("id-ID")}
+                        </td>
+                        <td className="p-4 text-right font-mono text-neutral-700">
+                          Rp {item.hargaJual.toLocaleString("id-ID")}
+                        </td>
+                        <td className="p-4 text-center">
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span>{currentPct}%</span>
+                            <span className="text-neutral-400">/</span>
+                            <span className="text-neutral-600">{targetPct}%</span>
+                          </div>
+                        </td>
+                        <td className="p-4 text-right">
+                          <span className="font-mono font-bold text-indigo-700 text-base">
+                            Rp {item.suggestedPrice.toLocaleString("id-ID")}
+                          </span>
+                          <span className="block text-xs text-neutral-400">
+                            (Kelipatan Rp 500)
+                          </span>
+                        </td>
+                        <td className="p-4 text-center">
+                          <Button
+                            size="sm"
+                            onClick={() => handleApplyPrice(item)}
+                            disabled={isApplying === item.menuItemId}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs"
+                          >
+                            <ArrowUpRight className="w-3.5 h-3.5 mr-1" />
+                            {isApplying === item.menuItemId ? "Menerapkan..." : "Terapkan"}
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Incomplete HPP Section */}
+      {incompleteHpp.length > 0 && (
+        <Card className="border-neutral-200">
+          <CardHeader className="bg-neutral-50/50 border-b border-neutral-100 pb-3">
+            <CardTitle className="text-sm font-semibold text-neutral-800 flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-neutral-500" />
+              Menu dengan HPP Belum Lengkap ({incompleteHpp.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4">
+            <p className="text-xs text-neutral-500 mb-3">
+              Menu berikut belum dapat dihitung marginnya karena ada bahan baku pada resep yang belum memiliki harga beli terakhir:
+            </p>
+            <div className="space-y-2">
+              {incompleteHpp.map((item) => (
+                <div
+                  key={item.menuItemId}
+                  className="p-3 rounded-lg border border-neutral-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <span className="font-medium text-neutral-800 text-sm">{item.nama}</span>
+                  <div className="text-xs text-neutral-500">
+                    Bahan belum ada harga:{" "}
+                    <span className="text-rose-600 font-medium">
+                      {item.missingIngredients.join(", ")}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

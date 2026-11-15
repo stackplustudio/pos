@@ -22,6 +22,13 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { ChannelsModule } from './channels/channels.module';
 import { AuditModule } from './audit/audit.module';
+// V2.1 & V2.2 Modules
+import { SelfOrderModule } from './self-order/self-order.module';
+import { InventoryOpsModule } from './inventory-ops/inventory-ops.module';
+import { MarginsModule } from './margins/margins.module';
+import { LedgersModule } from './ledgers/ledgers.module';
+import { PreOrdersModule } from './pre-orders/pre-orders.module';
+import { LoyaltyModule } from './loyalty/loyalty.module';
 
 @Module({
   imports: [
@@ -49,6 +56,13 @@ import { AuditModule } from './audit/audit.module';
     ExpensesModule,
     ChannelsModule,
     AuditModule,
+    // V2.1 & V2.2 — "Bikin Operasional Lancar" & "Bikin Untung Naik"
+    SelfOrderModule,
+    InventoryOpsModule,
+    MarginsModule,
+    LedgersModule,
+    PreOrdersModule,
+    LoyaltyModule,
   ],
   controllers: [],
   providers: [],
