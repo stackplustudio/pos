@@ -16,10 +16,16 @@ import { SuppliersModule } from './suppliers/suppliers.module';
 import { DiscountsModule } from './discounts/discounts.module';
 import { PurchaseOrdersModule } from './purchase-orders/purchase-orders.module';
 import { TenantsModule } from './tenants/tenants.module';
+// V2.0 Modules
+import { TemplatesModule } from './templates/templates.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { ExpensesModule } from './expenses/expenses.module';
+import { ChannelsModule } from './channels/channels.module';
+import { AuditModule } from './audit/audit.module';
 
 @Module({
   imports: [
-    // Mendaftarkan semua modul ke dalam ekosistem aplikasi utama
+    // Core V1
     PrismaModule,
     AuthModule,
     UsersModule,
@@ -37,6 +43,12 @@ import { TenantsModule } from './tenants/tenants.module';
     DiscountsModule,
     PurchaseOrdersModule,
     TenantsModule,
+    // V2.0 — NusaKasir "Bikin Owner Jatuh Cinta"
+    TemplatesModule,
+    WhatsappModule,
+    ExpensesModule,
+    ChannelsModule,
+    AuditModule,
   ],
   controllers: [],
   providers: [],

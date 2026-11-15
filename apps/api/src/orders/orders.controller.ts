@@ -54,13 +54,26 @@ export class OrdersController {
     @Param('id') id: string,
     @Body() body: { status: OrderStatus },
   ) {
-    return this.ordersService.updateOrderStatus(req.user.tenantId, id, body.status);
+    return this.ordersService.updateOrderStatus(
+      req.user.tenantId,
+      id,
+      body.status,
+    );
   }
 
   // 🔒 Void Order / Batalkan Transaksi (FR-POS-09)
   @Roles(Role.OWNER, Role.MANAGER, Role.KASIR)
   @Post(':id/void')
-  voidOrder(@Request() req: any, @Param('id') id: string, @Body() body: { alasan: string }) {
-    return this.ordersService.voidOrder(req.user.tenantId, req.user.id, id, body.alasan);
+  voidOrder(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() body: { alasan: string },
+  ) {
+    return this.ordersService.voidOrder(
+      req.user.tenantId,
+      req.user.id,
+      id,
+      body.alasan,
+    );
   }
 }

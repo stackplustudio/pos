@@ -1,4 +1,9 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Role } from '@prisma/client';
 import { ROLES_KEY } from '../decorators/roles.decorator';
@@ -12,10 +17,10 @@ export class RolesGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    
+
     // Jika endpoint tidak menggunakan decorator @Roles(), biarkan lolos
     if (!requiredRoles) {
-      return true; 
+      return true;
     }
 
     const { user } = context.switchToHttp().getRequest();
@@ -26,9 +31,11 @@ export class RolesGuard implements CanActivate {
 
     // Cek apakah role user saat ini ada di dalam daftar role yang diizinkan
     const hasRole = requiredRoles.includes(user.role);
-    
+
     if (!hasRole) {
-      throw new ForbiddenException(`Akses ditolak. Fitur ini membutuhkan role: ${requiredRoles.join(', ')}`);
+      throw new ForbiddenException(
+        `Akses ditolak. Fitur ini membutuhkan role: ${requiredRoles.join(', ')}`,
+      );
     }
 
     return true;

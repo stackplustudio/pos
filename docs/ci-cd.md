@@ -1,5 +1,7 @@
 # CI/CD Quality Gates — Maincore
 
+> **Status Pipeline**: Production Active · **Terakhir Diperbarui**: 16 November 2026
+
 Dua workflow GitHub Actions menjaga kualitas & keamanan Maincore.
 
 ## 1. `ci.yml` — Quality Gate (lint, test, build)

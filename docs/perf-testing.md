@@ -1,5 +1,7 @@
 # Performance Testing — Maincore
 
+> **Status Guide**: Active Performance Standard · **Terakhir Diperbarui**: 16 November 2026
+
 Dokumen metodologi pengujian performa. Untuk sintaks & parameter detail,
 lihat [`perf/k6/README.md`](../perf/k6/README.md).
 

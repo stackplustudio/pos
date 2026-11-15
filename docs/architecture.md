@@ -1,6 +1,6 @@
 # 🏛️ Maincore — Arsitektur Sistem Menyeluruh
 
-> **Stack Plus Studio Core Engine V1.0**  
+> **Stack Plus Studio Core Engine V1.0** · **Terakhir Diperbarui**: 16 November 2026  
 > Fondasi full-stack monorepo kelas produksi untuk mempercepat inisiasi proyek web enterprise.
 
 Dokumen ini menjelaskan rancangan arsitektur, topologi monorepo, aliran data, lapisan keamanan, sistem pengujian, dan alur CI/CD pada Maincore secara detail dan komprehensif.

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MovementType } from '@prisma/client';
 
@@ -6,10 +10,21 @@ import { MovementType } from '@prisma/client';
 export class PurchaseOrdersService {
   constructor(private prisma: PrismaService) {}
 
-  async create(tenantId: string, data: { supplierId: string; catatan?: string; items: { ingredientId: string; qty: number; harga_satuan: number }[] }) {
-    if (!data.items || data.items.length === 0) throw new BadRequestException('Item PO tidak boleh kosong');
+  async create(
+    tenantId: string,
+    data: {
+      supplierId: string;
+      catatan?: string;
+      items: { ingredientId: string; qty: number; harga_satuan: number }[];
+    },
+  ) {
+    if (!data.items || data.items.length === 0)
+      throw new BadRequestException('Item PO tidak boleh kosong');
 
-    const total = data.items.reduce((sum, item) => sum + (item.qty * item.harga_satuan), 0);
+    const total = data.items.reduce(
+      (sum, item) => sum + item.qty * item.harga_satuan,
+      0,
+    );
     const nomor_po = `PO-${Date.now().toString().slice(-6)}`;
 
     return this.prisma.purchaseOrder.create({
@@ -20,13 +35,13 @@ export class PurchaseOrdersService {
         total,
         catatan: data.catatan,
         items: {
-          create: data.items.map(item => ({
+          create: data.items.map((item) => ({
             ingredientId: item.ingredientId,
             qty: item.qty,
-            harga_satuan: item.harga_satuan
-          }))
-        }
-      }
+            harga_satuan: item.harga_satuan,
+          })),
+        },
+      },
     });
   }
 
@@ -35,26 +50,29 @@ export class PurchaseOrdersService {
       where: { tenantId },
       include: {
         supplier: { select: { nama: true } },
-        items: { include: { ingredient: { select: { nama: true, satuan: true } } } }
+        items: {
+          include: { ingredient: { select: { nama: true, satuan: true } } },
+        },
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
   async updateStatus(tenantId: string, id: string, status: string) {
     const po = await this.prisma.purchaseOrder.findFirst({
       where: { id, tenantId },
-      include: { items: true }
+      include: { items: true },
     });
 
     if (!po) throw new NotFoundException('PO tidak ditemukan');
-    if (po.status === 'SELESAI') throw new BadRequestException('PO yang sudah selesai tidak bisa diubah');
+    if (po.status === 'SELESAI')
+      throw new BadRequestException('PO yang sudah selesai tidak bisa diubah');
 
     return this.prisma.$transaction(async (tx) => {
       // Update status PO
       const updatedPo = await tx.purchaseOrder.update({
         where: { id },
-        data: { status }
+        data: { status },
       });
 
       // Jika statusnya SELESAI, otomatis tambahkan stok bahan baku!
@@ -63,10 +81,10 @@ export class PurchaseOrdersService {
           // Tambah stok
           await tx.ingredient.update({
             where: { id: item.ingredientId },
-            data: { 
+            data: {
               stok_saat_ini: { increment: item.qty },
-              harga_beli_terakhir: item.harga_satuan // Update harga HPP terbaru
-            }
+              harga_beli_terakhir: item.harga_satuan, // Update harga HPP terbaru
+            },
           });
 
           // Catat di Stock Movement
@@ -74,11 +92,11 @@ export class PurchaseOrdersService {
             data: {
               tenantId,
               ingredientId: item.ingredientId,
-              tipe: 'IN' as MovementType,
+              tipe: 'IN',
               jumlah: item.qty,
               referensi_id: po.nomor_po,
-              catatan: `Barang masuk dari PO: ${po.nomor_po}`
-            }
+              catatan: `Barang masuk dari PO: ${po.nomor_po}`,
+            },
           });
         }
       }

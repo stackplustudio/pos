@@ -1,178 +1,138 @@
-# Template PRD — StackPlus Studio
+# 📋 Template PRD — Stack Plus Studio
 
-**Cara pakai:** salin file ini ke root proyek sebagai `PRD.md`, isi semua bagian, hapus petunjuk dalam tanda `<...>`. PRD adalah dasar mutlak scope: tidak ada fitur yang dibangun jika tidak tercantum di sini. Perubahan setelah persetujuan mengikuti `docs/change-request.md`.
-
-Bagian bertanda **(wajib)** harus terisi sebelum coding dimulai (lihat Definition of Ready di bagian 15).
-
----
-
-# PRD — [Nama Proyek]
-
-| Item | Isi |
-|---|---|
-| Klien | [Nama klien / perusahaan] |
-| Versi PRD | 1.0 |
-| Status | Draft / Menunggu persetujuan / Disetujui |
-| Penulis | [Nama] |
-| Tanggal | [dd MMM yyyy] |
-| Penyetuju klien | [Nama, jabatan] |
-| Penyetuju StackPlus : Budi | [Budi Cahyono, Full Stack Developer / Software Architect] |
-
-**Riwayat versi**
-
-| Versi | Tanggal | Perubahan | CR terkait |
-|---|---|---|---|
-| 1.0 | | Versi awal | – |
+> **Status Template**: Active Blueprint · **Terakhir Diperbarui**: 16 November 2026  
+> **Panduan Junior**: Duplikasi file ini menjadi `PRD.md` di root folder proyek baru. Isi tabel dan poin bernilai (value-focused), hindari paragraf panjang yang tidak teruji. Format di bawah sudah menyertakan contoh isian nyata (Modul LMS / Client Portal) agar kamu tinggal menyesuaikan.
 
 ---
 
-## 1. Ringkasan dan tujuan (wajib)
+# PRD — [Nama Proyek, Contoh: LMS Client Portal]
 
-- **Masalah yang diselesaikan:** <1–3 kalimat>
-- **Tujuan bisnis:** <hasil yang diharapkan klien>
-- **Ukuran keberhasilan:** <metrik terukur, misal "kasir menyelesaikan transaksi < 30 detik">
-- **Jenis produk:** <marketing website / dashboard / POS / HRIS / ERP / LMS / lainnya> (menentukan pola UI di `docs/ui.md`)
-
-## 2. Pengguna dan peran (wajib)
-
-| Peran | Deskripsi | Perangkat utama | Frekuensi pakai |
-|---|---|---|---|
-| | | | |
-
-## 3. Ruang lingkup (wajib)
-
-**Termasuk (in scope):**
-- 
-
-**Tidak termasuk (out of scope):**
-- 
-
-**Asumsi:**
-- 
-
-**Batasan (waktu, anggaran, teknologi, regulasi):**
-- 
-
-## 4. Peran dan hak akses (wajib)
-
-Matriks ini menjadi dasar `@Roles(...)` dan pemeriksaan kepemilikan data di backend (`docs/security-rules.md`). Tulis juga aturan kepemilikan: siapa boleh melihat/mengubah data milik siapa.
-
-| Fitur / aksi | ADMIN | [Peran 2] | [Peran 3] | USER | Catatan kepemilikan |
-|---|:--:|:--:|:--:|:--:|---|
-| Lihat daftar [objek] | ✔ | | | | |
-| Buat [objek] | ✔ | | | | |
-| Ubah [objek] | ✔ | | | milik sendiri | |
-| Hapus [objek] | ✔ | | | ✘ | |
-
-## 5. Fitur dan requirement (wajib)
-
-Prioritas memakai MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (kali ini).
-
-| ID | Fitur | Prioritas | Deskripsi | Acceptance criteria (terukur dan dapat diuji) |
-|---|---|:--:|---|---|
-| FR-001 | | M | | Diberikan..., ketika..., maka... |
-| FR-002 | | | | |
-
-Setiap fitur wajib memiliki minimal satu acceptance criteria; kriteria ini menjadi dasar UAT (`docs/uat-and-acceptance.md`).
-
-## 6. Alur pengguna utama
-
-Untuk setiap alur penting: langkah, kondisi gagal, dan hasil akhir.
-
-1. **[Nama alur]** — [peran] → langkah 1 → langkah 2 → hasil. Kondisi gagal: [...]
-
-## 7. Data dan entitas (wajib)
-
-| Entitas | Atribut utama | Relasi | Kebijakan hapus (hard/soft) | Retensi |
-|---|---|---|---|---|
-| | | | | |
-
-Tambahkan diagram ERD sederhana bila perlu. Jenis data pribadi yang disimpan: <daftar>.
-
-## 8. Requirement non-fungsional (wajib)
-
-| Aspek | Target |
+| Parameter | Data Proyek |
 |---|---|
-| Performa | <misal p95 < 500 ms pada 50 pengguna bersamaan> |
-| Jumlah pengguna / data | <perkiraan> |
-| Ketersediaan | <misal 99,5% / jam kerja> |
-| Keamanan | Mengikuti `docs/security-rules.md`; tambahan: <...> |
-| Privasi / kepatuhan | <apakah memproses data pribadi? UU PDP, aturan sektor> |
-| Retensi dan backup | RPO: <> · RTO: <> |
-| Browser / perangkat | <daftar> |
-| Aksesibilitas | WCAG 2.2 AA |
-| Bahasa | <Indonesia / Inggris / keduanya> |
+| **Klien / Partner** | PT Solusi Digital Indonesia |
+| **Versi PRD** | v1.0 |
+| **Status** | Disetujui (Approved) |
+| **Lead Developer** | Budi Cahyono (Senior Architect) |
+| **Junior / Implementer** | [Nama Developer] |
+| **Target Tanggal Rilis** | 30 Desember 2026 |
 
-## 9. Keputusan fondasi Core (wajib)
+---
 
-Core Engine menyediakan login, RBAC, dan CRUD pengguna. Putuskan fitur berikut: masuk scope atau tidak.
+## 1. Value & Tujuan Bisnis (Why & Value)
 
-| Fitur | Masuk scope? | Catatan |
-|---|:--:|---|
-| Registrasi mandiri | | |
-| Reset password | | Butuh layanan email |
-| Verifikasi email | | Butuh layanan email |
-| Logout dan pencabutan sesi | Ya | Wajib untuk proyek berlogin |
-| Upload file | | Tipe, ukuran, penyimpanan |
-| Audit log | | Peristiwa yang dicatat |
-| Notifikasi (email/WhatsApp/push) | | |
-| Multi-tenant | | Lihat `docs/database-standards.md` 2.3 |
-| Ekspor laporan (PDF/Excel) | | Butuh stylesheet cetak/template |
+*Fokus pada nilai yang dihasilkan untuk klien, bukan penjelasan teknis rumit.*
 
-## 10. Integrasi pihak ketiga
+* **Problem Statement**: Klien kesulitan mengelola pendaftaran kursus dan materi pelatihan secara manual melalui spreadsheet, yang memicu human-error dan kebocoran data.
+* **Solusi**: Membangun portal web tersentralisasi dengan manajemen peran (Admin vs Siswa), verifikasi akses materi berbasis JWT, dan audit log pendaftaran.
+* **Business Metric (Target Keberhasilan)**:
+  * Waktu inisiasi pendaftaran berkurang dari 15 menit menjadi < 1 menit.
+  * 100% data akun terlindungi dengan enkripsi kata sandi dan Role-Based Access Control.
+* **Tipe Tampilan**: Dashboard Web App (`apps/web` App Router + Tailwind v4 + Inter Font).
 
-| Layanan | Tujuan | Data yang dipertukarkan | Akun/biaya ditanggung | Risiko |
-|---|---|---|---|---|
-| | | | | |
+---
 
-## 11. UI dan konten
+## 2. Matriks Pengguna & Hak Akses (RBAC)
 
-- **Pola UI:** <sesuai jenis produk; rujuk `docs/ui.md`>
-- **Density:** Compact / Comfortable / Spacious
-- **Identitas klien:** <logo, warna, font; apakah mengganti brand token? Jika ya, jelaskan pemetaannya>
-- **Halaman dan layar utama:** <daftar>
-- **Konten:** <siapa menyediakan teks, gambar, data; tenggat>
-- **Format lokal:** Rupiah, `dd MMM yyyy`, zona waktu <WIB/WITA/WIT>
-- **SEO dan analytics (jika marketing):** <metadata, OG image, tools, consent>
+*Matriks ini langsung menjadi acuan pembuatan `@Roles('ADMIN')` dan guard backend.*
 
-## 12. Fase dan milestone (wajib)
-
-| Fase | Isi | Fitur (ID) | Estimasi | Kriteria selesai |
-|---|---|---|---|---|
-| 1. Fondasi | Setup, auth, role | | | |
-| 2. Fitur inti | | | | |
-| 3. Integrasi | | | | |
-| 4. Finishing | UAT, perbaikan, rilis | | | |
-
-Tiap tahap memiliki validasi yang jelas dan dependensi antar-modul yang tercatat.
-
-## 13. Risiko
-
-| Risiko | Dampak | Kemungkinan | Mitigasi | Pemilik |
-|---|---|---|---|---|
-| | | | | |
-
-## 14. Pertanyaan terbuka
-
-| # | Pertanyaan | Ditujukan ke | Batas waktu | Jawaban |
-|---|---|---|---|---|
-| 1 | | | | |
-
-Semua pertanyaan yang memengaruhi scope atau keamanan harus terjawab sebelum fitur terkait dikerjakan.
-
-## 15. Definition of Ready (centang sebelum coding)
-
-- [ ] Bagian bertanda (wajib) terisi dan bebas ambiguitas.
-- [ ] Setiap fitur Must punya acceptance criteria yang dapat diuji.
-- [ ] Matriks role dan aturan kepemilikan data disepakati.
-- [ ] Keputusan fondasi Core (bagian 9) sudah diambil.
-- [ ] Pertanyaan terbuka yang memengaruhi scope sudah terjawab.
-- [ ] Kebijakan data pribadi dan retensi ditentukan (jika relevan).
-- [ ] Persetujuan tertulis dari klien dan StackPlus.
-
-## 16. Persetujuan
-
-| Pihak | Nama | Tanggal | Tanda tangan / bukti persetujuan |
+| Peran (Role) | Deskripsi | Akses Route Frontend | Hak Akses Data Backend |
 |---|---|---|---|
-| Klien | | | |
-| StackPlus Studio | | | |
+| **ADMIN** | Super user / Manajemen Klien | `/dashboard/*`, `/dashboard/users/*`, `/dashboard/courses/*` | Full CRUD seluruh entitas |
+| **USER** | Siswa / Pengguna Reguler | `/dashboard`, `/dashboard/my-courses` | Read publik & Update data profil milik sendiri (`assertSelfOrAdmin`) |
+| **GUEST** | Pengunjung publik belum login | `/`, `/login` | Read-only landing page, POST login |
+
+---
+
+## 3. Ruang Lingkup (Scope Boundary)
+
+### In-Scope (Wajib Dikerjakan)
+1. **Autentikasi & Sesi**: Login email + password, dual token (Access Token JWT + Refresh Token HttpOnly).
+2. **Manajemen Akun (CRUD User)**: Tambah, lihat, ubah, dan nonaktifkan user oleh Admin.
+3. **Modul Utama [Contoh: Courses]**:
+   - Admin: Buat modul materi, publish status, upload thumbnail.
+   - User: Menjelajah daftar kursus, klaim kursus, lihat progres.
+4. **Proteksi & Keamanan**: Enkripsi password bcrypt, Helmet HTTP headers, rate limit login 5 req/menit.
+
+### Out-of-Scope (Fase Berikutnya / Tidak Dikerjakan Sekarang)
+* Integrasi payment gateway otomatis (masih menggunakan verifikasi manual).
+* Fitur live streaming video interaktif.
+* Aplikasi mobile native (iOS / Android).
+
+---
+
+## 4. Spesifikasi Fitur & Acceptance Criteria (BDD)
+
+*Setiap fitur WAJIB memiliki kriteria penerimaan terukur dengan format **Given - When - Then**.*
+
+### FR-001: Autentikasi Pengguna
+* **Prioritas**: Must Have (P0)
+* **Kriteria Pengujian (Acceptance Criteria)**:
+  * **Skenario 1 (Sukses)**:
+    * *Given* user memasukkan email `admin@stackplus.studio` dan password yang benar.
+    * *When* tombol "Login" ditekan.
+    * *Then* backend mengembalikan HTTP 200, menyetel cookie `refresh_token` (HttpOnly, Secure), mengembalikan `access_token`, dan frontend mengarahkan ke `/dashboard`.
+  * **Skenario 2 (Gagal - Proteksi Brute Force)**:
+    * *Given* IP penyerang mengirimkan request login salah > 5 kali dalam 1 menit.
+    * *When* request ke-6 dikirimkan.
+    * *Then* backend menolak dengan HTTP 429 Too Many Requests (`ThrottlerGuard`).
+
+### FR-002: Manajemen User (CRUD)
+* **Prioritas**: Must Have (P0)
+* **Kriteria Pengujian**:
+  * *Given* user login dengan role `USER`.
+  * *When* mencoba mengakses endpoint `GET /users` atau `POST /users`.
+  * *Then* sistem menolak dengan HTTP 403 Forbidden (`RolesGuard`).
+  * *Given* user login dengan role `USER` dengan ID `usr_123`.
+  * *When* mencoba mengubah data ID `usr_999` (`PATCH /users/usr_999`).
+  * *Then* sistem menolak dengan HTTP 403 Forbidden (IDOR Prevention `assertSelfOrAdmin`).
+
+### FR-003: [Nama Fitur Bisnis Baru, Contoh: Modul Kursus]
+* **Prioritas**: Should Have (P1)
+* **Kriteria Pengujian**:
+  * *Given* Admin mengisi form nama kursus dan deskripsi.
+  * *When* menekan simpan.
+  * *Then* API menyimpan entitas di PostgreSQL via Prisma, menampilkan feedback toast hijau `"Kursus berhasil dibuat"`, dan data muncul di tabel frontend.
+
+---
+
+## 5. Rancangan Entitas Data (Prisma Schema Preview)
+
+*Sertakan rancangan model Prisma yang akan ditambahkan ke `packages/database/prisma/schema.prisma`.*
+
+```prisma
+// Contoh penambahan model untuk fitur baru
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String?
+  price       Int      @default(0) // Rupiah bulat
+  isPublished Boolean  @default(false)
+  authorId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([authorId])
+  @@index([slug])
+}
+```
+
+---
+
+## 6. Standar Non-Fungsional (NFR)
+
+* **Keamanan**: Wajib lolos `pnpm test:e2e` (SQLi, IDOR, Mass Assignment) dan `pnpm lint`.
+* **Testing Coverage**: Unit tests wajib mencapai minimal **> 70%** line coverage (`pnpm test:cov`).
+* **Performa**: Waktu respon API p95 < 300 ms pada pengujian beban k6 (`pnpm perf:smoke`).
+* **UI**: Mengikuti token `docs/ui.md`, font Inter, tombol rounded pill, feedback `react-hot-toast` (tanpa `alert()`).
+
+---
+
+## 7. Rencana Rilis & Milestone
+
+| Milestone | Deliverable | Estimasi | Check Validasi |
+|---|---|---|---|
+| **M1: Inisiasi & DB** | Schema Prisma + migration + seed data | Hari ke-2 | `pnpm db:push && pnpm db:generate` |
+| **M2: Backend API** | Modul NestJS, DTO, guard RBAC, unit test | Hari ke-5 | `pnpm test:cov > 70%` |
+| **M3: Frontend UI** | Halaman dashboard, Axios integration, toast | Hari ke-8 | `pnpm build && pnpm typecheck` |
+| **M4: QA & Handover** | Playwright test, security check, deploy staging | Hari ke-10 | CI GitHub Actions Green ✅ |

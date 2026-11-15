@@ -5,7 +5,15 @@ import { PrismaService } from '../prisma/prisma.service';
 export class IngredientsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(tenantId: string, data: { nama: string; satuan: string; stok_minimum: number; harga_beli_terakhir: number }) {
+  async create(
+    tenantId: string,
+    data: {
+      nama: string;
+      satuan: string;
+      stok_minimum: number;
+      harga_beli_terakhir: number;
+    },
+  ) {
     return this.prisma.ingredient.create({
       data: {
         ...data,
@@ -22,12 +30,24 @@ export class IngredientsService {
     });
   }
 
-  async update(tenantId: string, id: string, data: { nama?: string; satuan?: string; stok_minimum?: number; harga_beli_terakhir?: number }) {
+  async update(
+    tenantId: string,
+    id: string,
+    data: {
+      nama?: string;
+      satuan?: string;
+      stok_minimum?: number;
+      harga_beli_terakhir?: number;
+    },
+  ) {
     const existing = await this.prisma.ingredient.findFirst({
       where: { id, tenantId },
     });
 
-    if (!existing) throw new NotFoundException('Bahan baku tidak ditemukan atau akses ditolak.');
+    if (!existing)
+      throw new NotFoundException(
+        'Bahan baku tidak ditemukan atau akses ditolak.',
+      );
 
     return this.prisma.ingredient.update({
       where: { id },
@@ -40,7 +60,10 @@ export class IngredientsService {
       where: { id, tenantId },
     });
 
-    if (!existing) throw new NotFoundException('Bahan baku tidak ditemukan atau akses ditolak.');
+    if (!existing)
+      throw new NotFoundException(
+        'Bahan baku tidak ditemukan atau akses ditolak.',
+      );
 
     // Catatan: Jika bahan baku dihapus, Prisma (onDelete: Cascade) akan otomatis menghapus resep (BOM) yang terkait dengannya.
     return this.prisma.ingredient.delete({

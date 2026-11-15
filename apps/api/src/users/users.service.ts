@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -11,14 +15,17 @@ export class UsersService {
 
   async create(tenantId: string, createUserDto: CreateUserDto) {
     const existingUser = await this.prisma.user.findUnique({
-      where: { email: createUserDto.email }
+      where: { email: createUserDto.email },
     });
-    
+
     if (existingUser) {
       throw new ConflictException('Email sudah terdaftar!');
     }
 
-    const hashedPassword = await bcrypt.hash(createUserDto.password || 'password123', 10);
+    const hashedPassword = await bcrypt.hash(
+      createUserDto.password || 'password123',
+      10,
+    );
 
     return this.prisma.user.create({
       data: {
@@ -28,15 +35,28 @@ export class UsersService {
         role: (createUserDto.role as Role) || Role.KASIR,
         tenantId, // 🔥 Wajib di-bind ke tenant sang Owner
       },
-      select: { id: true, email: true, name: true, role: true, createdAt: true }
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
+      },
     });
   }
 
   async findAll(tenantId: string) {
     return this.prisma.user.findMany({
       where: { tenantId }, // 🔥 Hanya ambil user milik cabang/tenant ini
-      select: { id: true, email: true, name: true, role: true, createdAt: true, status: true },
-      orderBy: { createdAt: 'desc' }
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
+        status: true,
+      },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -51,7 +71,8 @@ export class UsersService {
 
   async update(tenantId: string, id: string, updateUserDto: UpdateUserDto) {
     const user = await this.prisma.user.findFirst({ where: { id, tenantId } });
-    if (!user) throw new NotFoundException('User tidak ditemukan atau akses ditolak');
+    if (!user)
+      throw new NotFoundException('User tidak ditemukan atau akses ditolak');
 
     const dataToUpdate: any = { ...updateUserDto };
 
@@ -70,13 +91,14 @@ export class UsersService {
 
   async remove(tenantId: string, id: string) {
     const user = await this.prisma.user.findFirst({ where: { id, tenantId } });
-    if (!user) throw new NotFoundException('User tidak ditemukan atau akses ditolak');
-    
+    if (!user)
+      throw new NotFoundException('User tidak ditemukan atau akses ditolak');
+
     // Jangan hapus permanen untuk menjaga relasi riwayat order kasir, cukup nonaktifkan statusnya.
     return this.prisma.user.update({
       where: { id },
       data: { status: 'INACTIVE' },
-      select: { id: true, email: true, status: true }
+      select: { id: true, email: true, status: true },
     });
   }
 }

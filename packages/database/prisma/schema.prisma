@@ -15,6 +15,7 @@ enum Role {
   MANAGER
   KASIR
   DAPUR
+  GUEST
 }
 
 enum OrderType {
@@ -29,6 +30,7 @@ enum OrderStatus {
   READY
   COMPLETED
   CANCELLED
+  PREORDER
 }
 
 enum MovementType {
@@ -38,10 +40,62 @@ enum MovementType {
   SALE
 }
 
+enum OrderChannel {
+  DIRECT
+  GOFOOD
+  GRABFOOD
+  SHOPEEFOOD
+}
+
+enum OrderSource {
+  POS
+  SELF_ORDER
+}
+
+enum MessageType {
+  RECEIPT
+  DAILY_REPORT
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+enum ExpenseSource {
+  MANUAL
+  PETTY_CASH
+  RECURRING
+}
+
+enum ListStatus {
+  DRAFT
+  SENT
+  RECEIVED
+}
+
+enum OpnameStatus {
+  DRAFT
+  CONFIRMED
+}
+
+enum LedgerType {
+  CHARGE
+  PAYMENT
+}
+
+enum StampReason {
+  EARN
+  REDEEM
+  VOID
+}
+
 // ================= CORE ENTITIES =================
 
 model Tenant {
   id               String   @id @default(cuid())
+  slug             String?  @unique
   nama_bisnis      String
   alamat           String?
   no_hp            String?
@@ -50,7 +104,11 @@ model Tenant {
   footer_struk     String?
   status_langganan String   @default("ACTIVE") // ACTIVE, SUSPENDED, TRIAL
   paket_id         String?
-  
+
+  waReportEnabled  Boolean  @default(false)
+  waReportHour     Int      @default(21)
+  ownerWaPhone     String?
+
   users            User[]
   categories       Category[]
   menuItems        MenuItem[]
@@ -63,30 +121,51 @@ model Tenant {
   discounts        Discount[]
   purchaseOrders   PurchaseOrder[]
 
+  // V2 Relations
+  whatsAppMessages    WhatsAppMessage[]
+  receiptLinks        ReceiptLink[]
+  expenses            Expense[]
+  channelConfigs      ChannelConfig[]
+  channelPrices       ChannelPrice[]
+  purchaseLists       PurchaseList[]
+  stockOpnameSessions StockOpnameSession[]
+  menuPriceHistories  MenuPriceHistory[]
+  customers           Customer[]
+  customerLedgers     CustomerLedger[]
+  supplierLedgers     SupplierLedger[]
+  loyaltyProgram      LoyaltyProgram?
+  loyaltyStamps       LoyaltyStamp[]
+  auditLogs           AuditLog[]
+
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String?
-  name      String?
-  no_hp     String?
-  role      Role     @default(KASIR)
-  pin_kasir String?
-  googleId  String?  @unique
-  avatar    String?
-  status    String   @default("ACTIVE") 
+  id              String   @id @default(cuid())
+  email           String   @unique
+  password        String?
+  name            String?
+  no_hp           String?
+  role            Role     @default(KASIR)
+  pin_kasir       String?
+  approvalPinHash String?
+  googleId        String?  @unique
+  avatar          String?
+  status          String   @default("ACTIVE") 
 
-  tenantId  String?
-  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId        String?
+  tenant          Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  orders    Order[]  
-  shifts    Shift[]  
+  orders              Order[]  
+  shifts              Shift[]
+  expenses            Expense[]
+  stockOpnameSessions StockOpnameSession[]
+  menuPriceHistories  MenuPriceHistory[]
+  auditLogs           AuditLog[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 // ================= INVENTORY & MENU (BOM) =================
@@ -105,42 +184,50 @@ model Category {
 }
 
 model MenuItem {
-  id          String      @id @default(cuid())
-  nama        String
-  harga_jual  Int
-  foto        String?
-  status      Boolean     @default(true) // true = tersedia, false = 86'd
+  id              String      @id @default(cuid())
+  nama            String
+  harga_jual      Int
+  foto            String?
+  status          Boolean     @default(true) // true = tersedia, false = 86'd
+  targetMarginBps Int?
   
-  tenantId    String
-  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId        String
+  tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   
-  categoryId  String
-  category    Category    @relation(fields: [categoryId], references: [id])
+  categoryId      String
+  category        Category    @relation(fields: [categoryId], references: [id])
 
-  recipes     Recipe[]
-  orderItems  OrderItem[]
+  recipes         Recipe[]
+  orderItems      OrderItem[]
+  channelPrices   ChannelPrice[]
+  priceHistories  MenuPriceHistory[]
 
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 }
 
 model Ingredient {
-  id                   String   @id @default(cuid())
-  nama                 String
-  satuan               String   // gr, ml, pcs
-  stok_saat_ini        Float    @default(0)
-  stok_minimum         Float    @default(0)
-  harga_beli_terakhir  Int      @default(0)
+  id                  String   @id @default(cuid())
+  nama                String
+  satuan              String   // gr, ml, pcs
+  stok_saat_ini       Float    @default(0)
+  stok_minimum        Float    @default(0)
+  harga_beli_terakhir Int      @default(0)
+  parLevel            Decimal? @db.Decimal(14, 3)
+  defaultSupplierId   String?
+  defaultSupplier     Supplier? @relation("DefaultSupplierIngredients", fields: [defaultSupplierId], references: [id])
 
-  tenantId             String
-  tenant               Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId            String
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  recipes              Recipe[]
-  stockMovements       StockMovement[]
-  purchaseOrderItems   PurchaseOrderItem[]
+  recipes             Recipe[]
+  stockMovements      StockMovement[]
+  purchaseOrderItems  PurchaseOrderItem[]
+  purchaseListItems   PurchaseListItem[]
+  stockOpnameItems    StockOpnameItem[]
 
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }
 
 model Recipe {
@@ -160,17 +247,21 @@ model Recipe {
 }
 
 model Supplier {
-  id          String   @id @default(cuid())
-  nama        String
-  kontak      String?
+  id             String   @id @default(cuid())
+  nama           String
+  kontak         String?
+  waPhone        String?
   
-  tenantId    String
-  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  purchaseOrders PurchaseOrder[]
+  purchaseOrders     PurchaseOrder[]
+  defaultIngredients Ingredient[] @relation("DefaultSupplierIngredients")
+  purchaseLists      PurchaseList[]
+  supplierLedgers    SupplierLedger[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model StockMovement {
@@ -178,6 +269,7 @@ model StockMovement {
   tipe          MovementType
   jumlah        Float
   referensi_id  String?      // ID transaksi pesanan atau ID opname
+  sessionId     String?      // Referensi sesi opname
   catatan       String?
   
   tenantId      String
@@ -196,6 +288,7 @@ model Table {
   nomor_meja  String
   area        String?
   status      String   @default("KOSONG") // KOSONG, TERISI
+  qrToken     String?  @unique
   
   tenantId    String
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -227,33 +320,43 @@ model Shift {
 }
 
 model Order {
-  id          String      @id @default(cuid())
-  tipe        OrderType   @default(DINE_IN)
-  status      OrderStatus @default(NEW)
-  subtotal    Int         @default(0)
-  pajak       Int         @default(0)
-  total       Int         @default(0)
-  metode_bayar String?    // TUNAI, QRIS
-  nama_pelanggan String?
-  no_hp_pelanggan String?
+  id               String       @id @default(cuid())
+  tipe             OrderType    @default(DINE_IN)
+  status           OrderStatus  @default(NEW)
+  channel          OrderChannel @default(DIRECT)
+  source           OrderSource  @default(POS)
+  subtotal         Int          @default(0)
+  pajak            Int          @default(0)
+  total            Int          @default(0)
+  commissionAmount Int          @default(0)
+  metode_bayar     String?      // TUNAI, QRIS, KASBON, PLATFORM
+  nama_pelanggan   String?
+  no_hp_pelanggan  String?
+  pickupAt         DateTime?
   
-  diskon      Int         @default(0)
-  discountId  String?
-  discount    Discount?   @relation(fields: [discountId], references: [id])
+  diskon           Int          @default(0)
+  discountId       String?
+  discount         Discount?    @relation(fields: [discountId], references: [id])
 
-  tenantId    String
-  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerId       String?
+  customer         Customer?    @relation(fields: [customerId], references: [id])
+
+  tenantId         String
+  tenant           Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   
-  tableId     String?
-  table       Table?      @relation(fields: [tableId], references: [id])
+  tableId          String?
+  table            Table?       @relation(fields: [tableId], references: [id])
   
-  kasirId     String
-  kasir       User        @relation(fields: [kasirId], references: [id])
+  kasirId          String?
+  kasir            User?        @relation(fields: [kasirId], references: [id])
 
-  orderItems  OrderItem[]
+  orderItems       OrderItem[]
+  receiptLink      ReceiptLink?
+  customerLedgers  CustomerLedger[]
+  loyaltyStamps    LoyaltyStamp[]
 
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 }
 
 model OrderItem {
@@ -317,4 +420,246 @@ model PurchaseOrderItem {
   
   ingredientId    String
   ingredient      Ingredient @relation(fields: [ingredientId], references: [id])
+}
+
+// ================= V2 MODELS =================
+
+model WhatsAppMessage {
+  id                String        @id @default(cuid())
+  tenantId          String
+  tenant            Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  type              MessageType
+  toPhone           String        // format 628xxx
+  orderId           String?
+  body              String
+  status            MessageStatus @default(QUEUED)
+  attempts          Int           @default(0)
+  providerMessageId String?
+  error             String?
+  createdAt         DateTime      @default(now())
+  sentAt            DateTime?
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
+model ReceiptLink {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  token     String   @unique // acak, tidak bisa ditebak
+  expiresAt DateTime
+
+  @@index([tenantId])
+}
+
+model BusinessTemplate {
+  id          String   @id @default(cuid())
+  slug        String   @unique // kedai-kopi, ayam-geprek, warteg, bakso-mie, cafe-snack
+  name        String
+  description String?
+  data        Json     // kategori, menu, bahan baku, resep
+  version     Int      @default(1)
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model Expense {
+  id           String        @id @default(cuid())
+  tenantId     String
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category     String        // Listrik, Sewa, Gaji, Gas, Petty cash, ...
+  amount       Int
+  note         String?
+  spentAt      DateTime
+  source       ExpenseSource @default(MANUAL)
+  shiftId      String?       // terisi jika dari petty cash shift
+  recurringDay Int?          // 1-28, null = tidak berulang
+  createdById  String
+  createdBy    User          @relation(fields: [createdById], references: [id])
+  createdAt    DateTime      @default(now())
+
+  @@index([tenantId, spentAt])
+  @@index([tenantId, category])
+}
+
+model ChannelConfig {
+  id            String       @id @default(cuid())
+  tenantId      String
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel       OrderChannel
+  commissionBps Int          @default(0) // 2000 = 20%
+  isActive      Boolean      @default(true)
+
+  @@unique([tenantId, channel])
+}
+
+model ChannelPrice {
+  id         String       @id @default(cuid())
+  tenantId   String
+  tenant     Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel    OrderChannel
+  menuItemId String
+  menuItem   MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  price      Int
+
+  @@unique([tenantId, channel, menuItemId])
+}
+
+model PurchaseList {
+  id         String             @id @default(cuid())
+  tenantId   String
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplierId String
+  supplier   Supplier           @relation(fields: [supplierId], references: [id])
+  status     ListStatus         @default(DRAFT)
+  items      PurchaseListItem[]
+  createdAt  DateTime           @default(now())
+  sentAt     DateTime?
+
+  @@index([tenantId, status])
+}
+
+model PurchaseListItem {
+  id             String       @id @default(cuid())
+  purchaseListId String
+  purchaseList   PurchaseList @relation(fields: [purchaseListId], references: [id], onDelete: Cascade)
+  ingredientId   String
+  ingredient     Ingredient   @relation(fields: [ingredientId], references: [id])
+  qty            Decimal      @db.Decimal(14, 3)
+
+  @@index([purchaseListId])
+}
+
+model StockOpnameSession {
+  id          String            @id @default(cuid())
+  tenantId    String
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  status      OpnameStatus      @default(DRAFT)
+  startedById String
+  startedBy   User              @relation(fields: [startedById], references: [id])
+  items       StockOpnameItem[]
+  startedAt   DateTime          @default(now())
+  confirmedAt DateTime?
+
+  @@index([tenantId, status])
+}
+
+model StockOpnameItem {
+  id           String             @id @default(cuid())
+  sessionId    String
+  session      StockOpnameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient         @relation(fields: [ingredientId], references: [id])
+  systemQty    Decimal            @db.Decimal(14, 3)
+  physicalQty  Decimal            @db.Decimal(14, 3)
+
+  @@unique([sessionId, ingredientId])
+}
+
+model MenuPriceHistory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  menuItemId  String
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  oldPrice    Int
+  newPrice    Int
+  changedById String
+  changedBy   User     @relation(fields: [changedById], references: [id])
+  reason      String?  // mis. "Saran margin"
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, menuItemId])
+}
+
+model Customer {
+  id               String           @id @default(cuid())
+  tenantId         String
+  tenant           Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  nama             String
+  no_hp            String
+  creditLimit      Int?
+  marketingConsent Boolean          @default(false)
+  consentAt        DateTime?
+  optedOutAt       DateTime?
+  orders           Order[]
+  ledgers          CustomerLedger[]
+  loyaltyStamps    LoyaltyStamp[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([tenantId, no_hp])
+  @@index([tenantId])
+}
+
+model CustomerLedger {
+  id         String     @id @default(cuid())
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type       LedgerType
+  amount     Int
+  orderId    String?
+  order      Order?     @relation(fields: [orderId], references: [id])
+  shiftId    String?
+  createdAt  DateTime   @default(now())
+
+  @@index([tenantId, customerId])
+}
+
+model SupplierLedger {
+  id         String     @id @default(cuid())
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplierId String
+  supplier   Supplier   @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  type       LedgerType
+  amount     Int
+  stockInId  String?
+  createdAt  DateTime   @default(now())
+
+  @@index([tenantId, supplierId])
+}
+
+model LoyaltyProgram {
+  id              String  @id @default(cuid())
+  tenantId        String  @unique
+  tenant          Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  minSpend        Int     // minimal belanja per 1 stamp
+  stampsForReward Int
+  rewardNote      String
+  isActive        Boolean @default(true)
+}
+
+model LoyaltyStamp {
+  id         String      @id @default(cuid())
+  tenantId   String
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orderId    String?
+  order      Order?      @relation(fields: [orderId], references: [id])
+  delta      Int
+  reason     StampReason
+  createdAt  DateTime    @default(now())
+
+  @@index([tenantId, customerId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  approverId String?
+  action     String   // VOID_ORDER, MANUAL_DISCOUNT, EXCEED_CREDIT_LIMIT, REFUND_DP, OPNAME_CONFIRM, etc.
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }

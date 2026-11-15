@@ -21,8 +21,14 @@ export class SuppliersService {
     });
   }
 
-  async update(tenantId: string, id: string, data: { nama?: string; kontak?: string }) {
-    const existing = await this.prisma.supplier.findFirst({ where: { id, tenantId } });
+  async update(
+    tenantId: string,
+    id: string,
+    data: { nama?: string; kontak?: string },
+  ) {
+    const existing = await this.prisma.supplier.findFirst({
+      where: { id, tenantId },
+    });
     if (!existing) throw new NotFoundException('Supplier tidak ditemukan');
 
     return this.prisma.supplier.update({
@@ -32,7 +38,9 @@ export class SuppliersService {
   }
 
   async remove(tenantId: string, id: string) {
-    const existing = await this.prisma.supplier.findFirst({ where: { id, tenantId } });
+    const existing = await this.prisma.supplier.findFirst({
+      where: { id, tenantId },
+    });
     if (!existing) throw new NotFoundException('Supplier tidak ditemukan');
 
     return this.prisma.supplier.delete({

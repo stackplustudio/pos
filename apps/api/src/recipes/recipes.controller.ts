@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { RecipesService } from './recipes.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -12,7 +21,11 @@ export class RecipesController {
 
   @Roles(Role.OWNER, Role.MANAGER)
   @Post()
-  create(@Request() req: any, @Body() body: { menuItemId: string; ingredientId: string; jumlah_takaran: number }) {
+  create(
+    @Request() req: any,
+    @Body()
+    body: { menuItemId: string; ingredientId: string; jumlah_takaran: number },
+  ) {
     return this.recipesService.create(req.user.tenantId, body);
   }
 

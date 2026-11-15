@@ -1,5 +1,7 @@
 # Panduan Deployment Stack Plus Core
 
+> **Status Panduan**: Production Deployment Guide · **Terakhir Diperbarui**: 16 November 2026
+
 Dokumen ini menjelaskan deployment monorepo dengan pilihan utama **Vercel (web) + Railway (API) + Neon (PostgreSQL)**, diikuti lima alternatif untuk setiap lapisan. Nama menu provider bisa berubah; selalu cek dokumentasi resminya dan biaya/limit terbaru sebelum migrasi.
 
 ## 1. Peta layanan

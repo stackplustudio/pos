@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { SuppliersService } from './suppliers.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -24,7 +34,11 @@ export class SuppliersController {
 
   @Roles(Role.OWNER, Role.MANAGER)
   @Patch(':id')
-  update(@Request() req: any, @Param('id') id: string, @Body() body: { nama?: string; kontak?: string }) {
+  update(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() body: { nama?: string; kontak?: string },
+  ) {
     return this.suppliersService.update(req.user.tenantId, id, body);
   }
 

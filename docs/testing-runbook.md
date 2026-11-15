@@ -1,5 +1,7 @@
 # Testing Runbook — Maincore
 
+> **Status Runbook**: Active Testing Standard · **Terakhir Diperbarui**: 16 November 2026
+
 Runbook praktis untuk menjalankan seluruh lapisan pengujian di monorepo
 Maincore (Next.js + NestJS + Prisma/Turborepo/pnpm). Semua perintah dijalankan
 dari root repo kecuali disebutkan lain.

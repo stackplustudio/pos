@@ -1,6 +1,6 @@
 # Environment dan Secrets — StackPlus Studio
 
-**Versi:** 1.0
+> **Versi:** 1.0 · **Terakhir Diperbarui**: 16 November 2026
 **Terkait:** `docs/security-rules.md`, `docs/deployment.md`, `docs/testing-runbook.md`, `docs/incident-response.md`
 
 Dokumen ini adalah satu-satunya referensi daftar environment variable. Setiap kali menambah, mengubah, atau menghapus variabel, perbarui dokumen ini dan `.env.example` pada PR yang sama.

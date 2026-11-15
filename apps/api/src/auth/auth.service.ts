@@ -28,7 +28,10 @@ export class AuthService {
         return null;
       }
       // Cek jika tenant dibekukan (kecuali SUPER_ADMIN)
-      if (user.role !== Role.SUPER_ADMIN && user.tenant?.status_langganan === 'SUSPENDED') {
+      if (
+        user.role !== Role.SUPER_ADMIN &&
+        user.tenant?.status_langganan === 'SUSPENDED'
+      ) {
         throw new UnauthorizedException('SUSPENDED_TENANT');
       }
 
@@ -84,7 +87,9 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new BadRequestException('Email sudah terdaftar. Silakan gunakan email lain atau masuk.');
+      throw new BadRequestException(
+        'Email sudah terdaftar. Silakan gunakan email lain atau masuk.',
+      );
     }
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
@@ -120,7 +125,8 @@ export class AuthService {
   getGoogleAuthUrl(): string {
     const clientId = process.env.GOOGLE_CLIENT_ID || '';
     const redirectUri =
-      process.env.GOOGLE_CALLBACK_URL || 'http://localhost:3001/auth/google/callback';
+      process.env.GOOGLE_CALLBACK_URL ||
+      'http://localhost:3001/auth/google/callback';
     const scope = encodeURIComponent('openid email profile');
     return `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(
       redirectUri,
@@ -135,7 +141,9 @@ export class AuthService {
     picture?: string;
   }) {
     if (!googleUser.email) {
-      throw new BadRequestException('Informasi email dari akun Google tidak ditemukan.');
+      throw new BadRequestException(
+        'Informasi email dari akun Google tidak ditemukan.',
+      );
     }
 
     // A. Cari user berdasarkan googleId atau email
@@ -160,10 +168,15 @@ export class AuthService {
       }
 
       if (user.status !== 'ACTIVE') {
-        throw new UnauthorizedException('Akun Anda dinonaktifkan. Hubungi admin.');
+        throw new UnauthorizedException(
+          'Akun Anda dinonaktifkan. Hubungi admin.',
+        );
       }
 
-      if (user.role !== Role.SUPER_ADMIN && user.tenant?.status_langganan === 'SUSPENDED') {
+      if (
+        user.role !== Role.SUPER_ADMIN &&
+        user.tenant?.status_langganan === 'SUSPENDED'
+      ) {
         throw new UnauthorizedException('SUSPENDED_TENANT');
       }
 
@@ -171,7 +184,9 @@ export class AuthService {
     }
 
     // C. Jika user belum ada sama sekali -> Auto-Register Tenant Baru & User bertindak sebagai OWNER
-    const tenantName = googleUser.name ? `Outlet ${googleUser.name}` : 'Outlet Baru';
+    const tenantName = googleUser.name
+      ? `Outlet ${googleUser.name}`
+      : 'Outlet Baru';
     const tenant = await this.prisma.tenant.create({
       data: {
         nama_bisnis: tenantName,
@@ -200,9 +215,13 @@ export class AuthService {
   // 6. Verifikasi Google ID Token (dari Google One-Tap / Credential Response)
   async verifyGoogleIdToken(idToken: string) {
     try {
-      const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`);
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`,
+      );
       if (!res.ok) {
-        throw new BadRequestException('ID Token Google tidak valid atau telah kedaluwarsa.');
+        throw new BadRequestException(
+          'ID Token Google tidak valid atau telah kedaluwarsa.',
+        );
       }
       const data = await res.json();
       return this.handleGoogleLogin({
@@ -212,7 +231,9 @@ export class AuthService {
         picture: data.picture,
       });
     } catch (err: any) {
-      throw new BadRequestException(err.message || 'Gagal memverifikasi token Google.');
+      throw new BadRequestException(
+        err.message || 'Gagal memverifikasi token Google.',
+      );
     }
   }
 
@@ -221,7 +242,8 @@ export class AuthService {
     const clientId = process.env.GOOGLE_CLIENT_ID || '';
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET || '';
     const redirectUri =
-      process.env.GOOGLE_CALLBACK_URL || 'http://localhost:3001/auth/google/callback';
+      process.env.GOOGLE_CALLBACK_URL ||
+      'http://localhost:3001/auth/google/callback';
 
     if (!clientId || !clientSecret) {
       throw new BadRequestException(
@@ -245,17 +267,24 @@ export class AuthService {
 
       const tokenData = await tokenRes.json();
       if (!tokenRes.ok || !tokenData.access_token) {
-        throw new BadRequestException(tokenData.error_description || 'Gagal menukar kode Google.');
+        throw new BadRequestException(
+          tokenData.error_description || 'Gagal menukar kode Google.',
+        );
       }
 
       // Step B: Ambil profil user dari Google UserInfo API
-      const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` },
-      });
+      const userRes = await fetch(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        },
+      );
 
       const userData = await userRes.json();
       if (!userRes.ok || !userData.email) {
-        throw new BadRequestException('Gagal mengambil data profil Google pengguna.');
+        throw new BadRequestException(
+          'Gagal mengambil data profil Google pengguna.',
+        );
       }
 
       return this.handleGoogleLogin({
@@ -265,7 +294,9 @@ export class AuthService {
         picture: userData.picture,
       });
     } catch (err: any) {
-      throw new BadRequestException(err.message || 'Proses otentikasi Google gagal.');
+      throw new BadRequestException(
+        err.message || 'Proses otentikasi Google gagal.',
+      );
     }
   }
 }

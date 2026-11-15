@@ -1,7 +1,7 @@
 # Database Standards — StackPlus Studio
 
-**Versi:** 1.0 · **Berlaku untuk:** `packages/database` (Prisma 5 + PostgreSQL)
-**Terkait:** `docs/architecture.md`, `docs/coding-standards.md`, `docs/deployment.md` (bagian 7), `docs/env-and-secrets.md`
+> **Versi:** 1.0 · **Terakhir Diperbarui**: 16 November 2026 · **Berlaku untuk:** `packages/database` (Prisma 5 + PostgreSQL)
+**Terkait:** `docs/architecture.md`, `docs/coding-standards.md`, `docs/deployment.md`, `docs/env-and-secrets.md`
 
 Jika skema existing memakai konvensi berbeda, ikuti yang existing dan catat. Konvensi bagian 2 berlaku untuk model baru dan proyek baru.
 
@@ -22,7 +22,7 @@ Jika skema existing memakai konvensi berbeda, ikuti yang existing dan catat. Kon
 | Model | `PascalCase`, tunggal (`User`, `CourseModule`) |
 | Field | `camelCase` |
 | Tabel dan kolom di database | Pilih satu pendekatan di awal proyek dan catat di PRD: default Prisma, atau `@@map`/`@map` ke `snake_case` jamak. **Jangan campur** |
-| Primary key | `String @id @default(uuid())` |
+| Primary key | `String @id @default(cuid())` (atau `uuid()` jika ada kebutuhan khusus) |
 | Timestamp | **WAJIB** `createdAt DateTime @default(now())` dan `updatedAt DateTime @updatedAt` pada setiap model |
 | Nilai tetap (role, status) | Gunakan `enum`, bukan string bebas |
 | Uang | `Int`/`BigInt` untuk Rupiah bulat; `Decimal` bila butuh pecahan. **DILARANG** `Float` untuk uang |

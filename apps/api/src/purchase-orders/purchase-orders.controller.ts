@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { PurchaseOrdersService } from './purchase-orders.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -24,7 +33,11 @@ export class PurchaseOrdersController {
 
   @Roles(Role.OWNER, Role.MANAGER)
   @Patch(':id/status')
-  updateStatus(@Request() req: any, @Param('id') id: string, @Body() body: { status: string }) {
+  updateStatus(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() body: { status: string },
+  ) {
     return this.poService.updateStatus(req.user.tenantId, id, body.status);
   }
 }

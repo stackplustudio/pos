@@ -1,6 +1,6 @@
 # Coding Standards — StackPlus Studio
 
-**Versi:** 1.0 · **Berlaku untuk:** `apps/api`, `apps/web`, `packages/*`
+> **Versi:** 1.0 · **Terakhir Diperbarui**: 16 November 2026 · **Berlaku untuk:** `apps/api`, `apps/web`, `packages/*`
 **Terkait:** `AGENTS.md`, `docs/architecture.md`, `docs/security-rules.md`, `docs/database-standards.md`, `docs/ui.md`
 
 Kekuatan aturan: **WAJIB** (tidak boleh dilanggar tanpa alasan tertulis), **DILARANG**, **DISARANKAN** (default; boleh menyimpang dengan alasan).

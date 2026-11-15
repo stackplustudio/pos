@@ -1,5 +1,7 @@
 # Security Scanning — Maincore
 
+> **Status Guide**: Active Security Tooling · **Terakhir Diperbarui**: 16 November 2026
+
 Seluruh tooling keamanan Maincore (config + cara baca laporannya).
 
 ## 1. Apa yang dijalankan otomatis

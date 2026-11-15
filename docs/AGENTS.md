@@ -1,5 +1,7 @@
 # AGENTS.md — Aturan Tetap StackPlus Studio
 
+> **Status**: Active Developer & Agent Rules · **Terakhir Diperbarui**: 16 November 2026
+
 Dokumen ini dibaca pertama oleh AI Agent dan developer sebelum mengubah apa pun di repository ini. Isinya sengaja pendek; detail ada di dokumen yang ditautkan.
 
 **Prinsip:** One Studio. One Design Language. Different Product Experiences.

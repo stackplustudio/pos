@@ -29,7 +29,9 @@ export class CategoriesService {
     });
 
     if (!existing) {
-      throw new NotFoundException('Kategori tidak ditemukan atau Anda tidak memiliki akses.');
+      throw new NotFoundException(
+        'Kategori tidak ditemukan atau Anda tidak memiliki akses.',
+      );
     }
 
     return this.prisma.category.update({
@@ -44,7 +46,9 @@ export class CategoriesService {
     });
 
     if (!existing) {
-      throw new NotFoundException('Kategori tidak ditemukan atau Anda tidak memiliki akses.');
+      throw new NotFoundException(
+        'Kategori tidak ditemukan atau Anda tidak memiliki akses.',
+      );
     }
 
     return this.prisma.category.delete({

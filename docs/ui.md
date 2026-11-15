@@ -1,8 +1,8 @@
 # STACKPLUS STUDIO — UI SYSTEM V3
 
-**Versi:** 3.0 (final, menggantikan V1 dan V2)
-**Cakupan:** Website marketing, dashboard, POS, HRIS, ERP, LMS, CRM, analytics, SaaS, dan aplikasi internal StackPlus Studio.
-**Pengguna dokumen:** AI Agent, UI/UX Designer, Developer.
+> **Versi:** 3.0 · **Terakhir Diperbarui**: 16 November 2026  
+> **Cakupan:** Website marketing, dashboard, POS, HRIS, ERP, LMS, CRM, analytics, SaaS, dan aplikasi internal StackPlus Studio.  
+> **Pengguna dokumen:** AI Agent, UI/UX Designer, Developer (Senior & Junior).
 
 > **Prinsip utama:** One Studio. One Design Language. Different Product Experiences.
 >

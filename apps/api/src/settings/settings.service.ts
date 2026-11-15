@@ -37,12 +37,20 @@ export class SettingsService {
     return this.prisma.tenant.update({
       where: { id: tenantId },
       data: {
-        ...(data.nama_bisnis !== undefined && { nama_bisnis: data.nama_bisnis }),
+        ...(data.nama_bisnis !== undefined && {
+          nama_bisnis: data.nama_bisnis,
+        }),
         ...(data.alamat !== undefined && { alamat: data.alamat }),
         ...(data.no_hp !== undefined && { no_hp: data.no_hp }),
-        ...(data.pajak_persen !== undefined && { pajak_persen: Number(data.pajak_persen) }),
-        ...(data.lebar_printer !== undefined && { lebar_printer: Number(data.lebar_printer) }),
-        ...(data.footer_struk !== undefined && { footer_struk: data.footer_struk }),
+        ...(data.pajak_persen !== undefined && {
+          pajak_persen: Number(data.pajak_persen),
+        }),
+        ...(data.lebar_printer !== undefined && {
+          lebar_printer: Number(data.lebar_printer),
+        }),
+        ...(data.footer_struk !== undefined && {
+          footer_struk: data.footer_struk,
+        }),
       },
       select: {
         id: true,

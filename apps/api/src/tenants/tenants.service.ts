@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
 
@@ -9,9 +13,9 @@ export class TenantsService {
   async findAll() {
     return this.prisma.tenant.findMany({
       include: {
-        _count: { select: { users: true, orders: true } }
+        _count: { select: { users: true, orders: true } },
       },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -21,7 +25,8 @@ export class TenantsService {
     const existingUser = await this.prisma.user.findUnique({
       where: { email: data.owner_email },
     });
-    if (existingUser) throw new ConflictException('Email Owner sudah terdaftar di sistem!');
+    if (existingUser)
+      throw new ConflictException('Email Owner sudah terdaftar di sistem!');
 
     // 2. Hash password untuk keamanan
     const hashedPassword = await bcrypt.hash(data.owner_password, 10);
@@ -34,7 +39,7 @@ export class TenantsService {
           nama_bisnis: data.nama_bisnis,
           alamat: data.alamat,
           status_langganan: 'ACTIVE',
-        }
+        },
       });
 
       // Buat akun Owner dan kaitkan dengan Tenant barusan
@@ -45,7 +50,7 @@ export class TenantsService {
           password: hashedPassword,
           role: 'OWNER',
           tenantId: newTenant.id,
-        }
+        },
       });
 
       return newTenant;
@@ -58,7 +63,7 @@ export class TenantsService {
 
     return this.prisma.tenant.update({
       where: { id },
-      data: { status_langganan: status }
+      data: { status_langganan: status },
     });
   }
 }

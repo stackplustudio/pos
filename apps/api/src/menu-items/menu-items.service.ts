@@ -5,7 +5,10 @@ import { PrismaService } from '../prisma/prisma.service';
 export class MenuItemsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(tenantId: string, data: { nama: string; harga_jual: number; categoryId: string }) {
+  async create(
+    tenantId: string,
+    data: { nama: string; harga_jual: number; categoryId: string },
+  ) {
     return this.prisma.menuItem.create({
       data: {
         ...data,
@@ -22,12 +25,22 @@ export class MenuItemsService {
     });
   }
 
-  async update(tenantId: string, id: string, data: { nama?: string; harga_jual?: number; status?: boolean; categoryId?: string }) {
+  async update(
+    tenantId: string,
+    id: string,
+    data: {
+      nama?: string;
+      harga_jual?: number;
+      status?: boolean;
+      categoryId?: string;
+    },
+  ) {
     const existing = await this.prisma.menuItem.findFirst({
       where: { id, tenantId },
     });
 
-    if (!existing) throw new NotFoundException('Menu tidak ditemukan atau akses ditolak.');
+    if (!existing)
+      throw new NotFoundException('Menu tidak ditemukan atau akses ditolak.');
 
     return this.prisma.menuItem.update({
       where: { id },
@@ -40,7 +53,8 @@ export class MenuItemsService {
       where: { id, tenantId },
     });
 
-    if (!existing) throw new NotFoundException('Menu tidak ditemukan atau akses ditolak.');
+    if (!existing)
+      throw new NotFoundException('Menu tidak ditemukan atau akses ditolak.');
 
     return this.prisma.menuItem.delete({
       where: { id },

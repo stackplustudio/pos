@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -12,7 +16,9 @@ export class ShiftsService {
     });
 
     if (activeShift) {
-      throw new BadRequestException('Anda masih memiliki shift yang aktif. Tutup terlebih dahulu.');
+      throw new BadRequestException(
+        'Anda masih memiliki shift yang aktif. Tutup terlebih dahulu.',
+      );
     }
 
     return this.prisma.shift.create({
@@ -25,7 +31,13 @@ export class ShiftsService {
     });
   }
 
-  async closeShift(tenantId: string, kasirId: string, shiftId: string, kas_fisik: number, catatan?: string) {
+  async closeShift(
+    tenantId: string,
+    kasirId: string,
+    shiftId: string,
+    kas_fisik: number,
+    catatan?: string,
+  ) {
     const shift = await this.prisma.shift.findFirst({
       where: { id: shiftId, tenantId, kasirId, waktu_tutup: null },
     });

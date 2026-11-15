@@ -18,14 +18,22 @@ export class TablesService {
     });
   }
 
-  async update(tenantId: string, id: string, data: { nomor_meja?: string; area?: string; status?: string }) {
-    const existing = await this.prisma.table.findFirst({ where: { id, tenantId } });
+  async update(
+    tenantId: string,
+    id: string,
+    data: { nomor_meja?: string; area?: string; status?: string },
+  ) {
+    const existing = await this.prisma.table.findFirst({
+      where: { id, tenantId },
+    });
     if (!existing) throw new NotFoundException('Meja tidak ditemukan.');
     return this.prisma.table.update({ where: { id }, data });
   }
 
   async remove(tenantId: string, id: string) {
-    const existing = await this.prisma.table.findFirst({ where: { id, tenantId } });
+    const existing = await this.prisma.table.findFirst({
+      where: { id, tenantId },
+    });
     if (!existing) throw new NotFoundException('Meja tidak ditemukan.');
     return this.prisma.table.delete({ where: { id } });
   }

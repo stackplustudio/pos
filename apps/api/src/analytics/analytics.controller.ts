@@ -24,6 +24,10 @@ export class AnalyticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    return this.analyticsService.getProfitLoss(req.user.tenantId, startDate, endDate);
+    return this.analyticsService.getProfitLoss(
+      req.user.tenantId,
+      startDate,
+      endDate,
+    );
   }
 }

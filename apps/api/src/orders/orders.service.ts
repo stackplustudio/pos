@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrderType, OrderStatus, MovementType } from '@prisma/client';
 
@@ -7,8 +11,8 @@ export class OrdersService {
   constructor(private prisma: PrismaService) {}
 
   async createOrder(
-    tenantId: string, 
-    kasirId: string, 
+    tenantId: string,
+    kasirId: string,
     data: {
       tipe: OrderType;
       tableId?: string;
@@ -19,23 +23,26 @@ export class OrdersService {
       no_hp_pelanggan?: string;
       status?: OrderStatus;
       items: any[];
-    }
+    },
   ) {
     if (!data.items || data.items.length === 0) {
       throw new BadRequestException('Keranjang belanja kosong.');
     }
 
-    const subtotal = data.items.reduce((sum, item) => sum + (item.harga * item.qty), 0);
+    const subtotal = data.items.reduce(
+      (sum, item) => sum + item.harga * item.qty,
+      0,
+    );
     const diskon = data.diskon_nominal || 0; // Nominal diskon yang sudah dihitung oleh Frontend POS
     const subtotalSetelahDiskon = subtotal - diskon;
-    
+
     // Pastikan tidak minus
     const finalSubtotal = subtotalSetelahDiskon > 0 ? subtotalSetelahDiskon : 0;
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { pajak_persen: true },
     });
-    const taxRate = ((tenant?.pajak_persen ?? 11)) / 100;
+    const taxRate = (tenant?.pajak_persen ?? 11) / 100;
     const pajak = Math.round(finalSubtotal * taxRate);
     const total = finalSubtotal + pajak;
 
@@ -47,7 +54,7 @@ export class OrdersService {
           kasirId,
           tipe: data.tipe,
           tableId: data.tableId,
-          status: data.status || 'PROCESSING', 
+          status: data.status || 'PROCESSING',
           subtotal,
           diskon,
           discountId: data.discountId,
@@ -56,7 +63,7 @@ export class OrdersService {
           metode_bayar: data.metode_bayar,
           nama_pelanggan: data.nama_pelanggan,
           no_hp_pelanggan: data.no_hp_pelanggan,
-        }
+        },
       });
 
       // 2. Loop setiap item pesanan & Potong Stok
@@ -67,19 +74,19 @@ export class OrdersService {
             menuItemId: item.menuItemId,
             qty: item.qty,
             harga: item.harga,
-            catatan: item.catatan
-          }
+            catatan: item.catatan,
+          },
         });
 
         const recipes = await tx.recipe.findMany({
-          where: { menuItemId: item.menuItemId }
+          where: { menuItemId: item.menuItemId },
         });
 
         for (const recipe of recipes) {
           const totalPotongan = recipe.jumlah_takaran * item.qty;
           await tx.ingredient.update({
             where: { id: recipe.ingredientId },
-            data: { stok_saat_ini: { decrement: totalPotongan } }
+            data: { stok_saat_ini: { decrement: totalPotongan } },
           });
 
           await tx.stockMovement.create({
@@ -89,8 +96,8 @@ export class OrdersService {
               tipe: 'SALE',
               jumlah: totalPotongan,
               referensi_id: order.id,
-              catatan: `Terjual ${item.qty} porsi menu ID: ${item.menuItemId}`
-            }
+              catatan: `Terjual ${item.qty} porsi menu ID: ${item.menuItemId}`,
+            },
           });
         }
       }
@@ -99,21 +106,21 @@ export class OrdersService {
       if (data.tipe === 'DINE_IN' && data.tableId) {
         await tx.table.update({
           where: { id: data.tableId },
-          data: { status: 'TERISI' }
+          data: { status: 'TERISI' },
         });
       }
 
       // 4. Tambahkan uang pemasukan ke laci Shift Kasir yang sedang aktif jika pembayaran tunai
       const activeShift = await tx.shift.findFirst({
         where: { tenantId, kasirId, waktu_tutup: null },
-        orderBy: { waktu_buka: 'desc' }
+        orderBy: { waktu_buka: 'desc' },
       });
 
       if (activeShift) {
         if (data.metode_bayar === 'TUNAI') {
           await tx.shift.update({
             where: { id: activeShift.id },
-            data: { kas_sistem: { increment: total } }
+            data: { kas_sistem: { increment: total } },
           });
         }
       }
@@ -136,14 +143,18 @@ export class OrdersService {
       include: {
         kasir: { select: { name: true } },
         table: true,
-        orderItems: { include: { menuItem: true } }
+        orderItems: { include: { menuItem: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
   }
 
   // Update Status Pesanan (KDS: PROCESSING -> READY -> COMPLETED)
-  async updateOrderStatus(tenantId: string, orderId: string, status: OrderStatus) {
+  async updateOrderStatus(
+    tenantId: string,
+    orderId: string,
+    status: OrderStatus,
+  ) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, tenantId },
     });
@@ -172,9 +183,16 @@ export class OrdersService {
   }
 
   // Fungsi Void / Batalkan Transaksi (FR-POS-09)
-  async voidOrder(tenantId: string, userId: string, orderId: string, alasan: string) {
+  async voidOrder(
+    tenantId: string,
+    userId: string,
+    orderId: string,
+    alasan: string,
+  ) {
     if (!alasan || !alasan.trim()) {
-      throw new BadRequestException('Alasan pembatalan (void) pesanan wajib diisi.');
+      throw new BadRequestException(
+        'Alasan pembatalan (void) pesanan wajib diisi.',
+      );
     }
 
     const order = await this.prisma.order.findFirst({
@@ -197,7 +215,9 @@ export class OrdersService {
     }
 
     if (order.status === 'CANCELLED') {
-      throw new BadRequestException('Pesanan ini sudah pernah dibatalkan (void).');
+      throw new BadRequestException(
+        'Pesanan ini sudah pernah dibatalkan (void).',
+      );
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -220,7 +240,7 @@ export class OrdersService {
             data: {
               tenantId,
               ingredientId: recipe.ingredientId,
-              tipe: 'IN' as MovementType,
+              tipe: 'IN',
               jumlah: totalKembali,
               referensi_id: order.id,
               catatan: `Void Order #${order.id.slice(-6)}: ${alasan.trim()} (${item.qty}x ${item.menuItem.nama})`,

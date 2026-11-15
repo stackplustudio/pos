@@ -6,7 +6,15 @@ import { MovementType } from '@prisma/client'; // 🔥 TAMBAHKAN IMPORT INI
 export class StockMovementsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(tenantId: string, data: { ingredientId: string; tipe: string; jumlah: number; catatan?: string }) {
+  async create(
+    tenantId: string,
+    data: {
+      ingredientId: string;
+      tipe: string;
+      jumlah: number;
+      catatan?: string;
+    },
+  ) {
     // Pastikan bahan baku milik tenant yang login
     const ingredient = await this.prisma.ingredient.findFirst({
       where: { id: data.ingredientId, tenantId },
@@ -41,7 +49,10 @@ export class StockMovementsService {
     });
   }
 
-  async opname(tenantId: string, data: { ingredientId: string; stok_fisik: number; catatan?: string }) {
+  async opname(
+    tenantId: string,
+    data: { ingredientId: string; stok_fisik: number; catatan?: string },
+  ) {
     const ingredient = await this.prisma.ingredient.findFirst({
       where: { id: data.ingredientId, tenantId },
     });
@@ -55,9 +66,11 @@ export class StockMovementsService {
         data: {
           tenantId,
           ingredientId: data.ingredientId,
-          tipe: 'OPNAME' as MovementType,
+          tipe: 'OPNAME',
           jumlah: selisih,
-          catatan: data.catatan || `Stok Opname: fisik ${data.stok_fisik} (sistem ${ingredient.stok_saat_ini}, selisih ${selisih})`,
+          catatan:
+            data.catatan ||
+            `Stok Opname: fisik ${data.stok_fisik} (sistem ${ingredient.stok_saat_ini}, selisih ${selisih})`,
         },
       });
 

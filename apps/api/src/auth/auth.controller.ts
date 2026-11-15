@@ -81,11 +81,15 @@ export class AuthController {
     let tokens: any;
 
     if (body.credential || body.token) {
-      tokens = await this.authService.verifyGoogleIdToken(body.credential || body.token!);
+      tokens = await this.authService.verifyGoogleIdToken(
+        body.credential || body.token!,
+      );
     } else if (body.code) {
       tokens = await this.authService.exchangeGoogleCode(body.code);
     } else {
-      throw new BadRequestException('Kredensial atau kode otorisasi Google wajib disertakan.');
+      throw new BadRequestException(
+        'Kredensial atau kode otorisasi Google wajib disertakan.',
+      );
     }
 
     res.cookie('refresh_token', tokens.refreshToken, {

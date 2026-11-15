@@ -1,5 +1,7 @@
 # 📋 SOP: Memulai Proyek Baru dari Stack Plus Studio Core Engine
 
+> **Status SOP**: Active Operational Guide · **Terakhir Diperbarui**: 16 November 2026
+
 Dokumen ini adalah panduan standar yang dipakai setiap kali ada proyek klien baru masuk. Tujuannya supaya setup selalu konsisten, identitas Git tidak tercampur, dan repo klien tidak pernah "menempel" ke repo Core System.
 
 Repo Core System: `https://github.com/stackplustudio/stackplustudio-core`

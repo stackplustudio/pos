@@ -17,10 +17,15 @@ import {
   Tag,
   ShoppingBag,
   TrendingUp,
+  TrendingDown,
   ShieldAlert,
+  ShieldCheck,
   Store,
   X,
   ChefHat,
+  Share2,
+  Sparkles,
+  MessageSquare,
 } from "lucide-react";
 import Cookies from "js-cookie";
 
@@ -64,11 +69,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["OWNER", "MANAGER", "KASIR"] },
         { name: "Transaksi", href: "/dashboard/orders", icon: ReceiptText, roles: ["OWNER", "MANAGER"] },
         { name: "Laporan Keuangan", href: "/dashboard/reports", icon: TrendingUp, roles: ["OWNER", "MANAGER"] },
+        { name: "Pengeluaran & Laba", href: "/dashboard/expenses", icon: TrendingDown, roles: ["OWNER", "MANAGER"] },
       ],
     },
     {
       title: "Katalog",
       items: [
+        { name: "Template Bisnis", href: "/dashboard/templates", icon: Sparkles, roles: ["OWNER", "MANAGER"] },
         { name: "Kategori", href: "/dashboard/categories", icon: List, roles: ["OWNER", "MANAGER", "KASIR"] },
         { name: "Daftar Menu", href: "/dashboard/menus", icon: Coffee, roles: ["OWNER", "MANAGER", "KASIR"] },
       ],
@@ -81,8 +88,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { name: "Inventory", href: "/dashboard/inventory", icon: Package, roles: ["OWNER", "MANAGER"] },
         { name: "Supplier", href: "/dashboard/suppliers", icon: Truck, roles: ["OWNER", "MANAGER"] },
         { name: "Purchase Order", href: "/dashboard/purchase-orders", icon: ShoppingBag, roles: ["OWNER", "MANAGER"] },
+        { name: "Multi-Channel", href: "/dashboard/channels", icon: Share2, roles: ["OWNER", "MANAGER"] },
+        { name: "Audit Kasir", href: "/dashboard/audit/cashier", icon: ShieldCheck, roles: ["OWNER", "MANAGER"] },
         { name: "Promo & Diskon", href: "/dashboard/discounts", icon: Tag, roles: ["OWNER", "MANAGER"] },
         { name: "Pegawai", href: "/dashboard/users", icon: Users, roles: ["OWNER", "MANAGER"] },
+        { name: "Notifikasi WA", href: "/dashboard/settings/whatsapp", icon: MessageSquare, roles: ["OWNER"] },
         { name: "Pengaturan", href: "/dashboard/settings", icon: Settings, roles: ["OWNER"] },
       ],
     },

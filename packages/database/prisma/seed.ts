@@ -1,6 +1,7 @@
-import { PrismaClient, Role } from '@prisma/client';
+import { PrismaClient, Role, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as process from 'process';
+import { BUSINESS_TEMPLATES } from './templates-data';
 
 const prisma = new PrismaClient();
 
@@ -178,6 +179,30 @@ async function main() {
     await prisma.table.create({
       data: { nomor_meja: 'A1', area: 'Indoor', tenantId: tenant.id },
     });
+  }
+
+  // 8. SETUP 5 BUSINESS TEMPLATES ONBOARDING (V2.0 FR-202)
+  console.log('📦 Seeding 5 Business Templates untuk Onboarding UMKM F&B...');
+  for (const tpl of BUSINESS_TEMPLATES) {
+    await prisma.businessTemplate.upsert({
+      where: { slug: tpl.slug },
+      update: {
+        name: tpl.name,
+        description: tpl.description,
+        version: tpl.version,
+        isActive: tpl.isActive,
+        data: tpl.data as unknown as Prisma.InputJsonValue,
+      },
+      create: {
+        slug: tpl.slug,
+        name: tpl.name,
+        description: tpl.description,
+        version: tpl.version,
+        isActive: tpl.isActive,
+        data: tpl.data as unknown as Prisma.InputJsonValue,
+      },
+    });
+    console.log(`   ✅ Template "${tpl.name}" (${tpl.slug}) siap.`);
   }
 
   console.log('✅ Seeding selesai.');
