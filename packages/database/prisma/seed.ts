@@ -24,6 +24,10 @@ async function main() {
   const kasirPin = process.env.SEED_KASIR_PIN || '1234';
   const kasirName = process.env.SEED_KASIR_NAME || 'Kasir Shift Pagi';
 
+  const kitchenEmail = process.env.SEED_KITCHEN_EMAIL || 'kitchen@kopi-nusantara.com';
+  const kitchenPassword = process.env.SEED_KITCHEN_PASSWORD || 'KitchenStackplusStudio06!';
+  const kitchenName = process.env.SEED_KITCHEN_NAME || 'Staf Dapur Kopi Nusantara';
+
   // 2. SETUP SUPER ADMIN (Platform Level)
   if (superAdminEmail && superAdminPassword) {
     const superAdminPass = await bcrypt.hash(superAdminPassword, 10);
@@ -51,6 +55,7 @@ async function main() {
     tenant = await prisma.tenant.create({
       data: {
         nama_bisnis: tenantName,
+        slug: 'nusakasir-cafe',
         alamat: 'Kawasan Mampang Prapatan, Jakarta Selatan',
         status_langganan: 'ACTIVE',
         pajak_persen: 11,
@@ -104,6 +109,28 @@ async function main() {
     console.log(`✅ Kasir Tenant seeded: ${kasir.email}`);
   } else {
     console.log('ℹ️  SEED_KASIR_EMAIL / SEED_KASIR_PASSWORD tidak diisi di .env. Melewati pembuatan Kasir.');
+  }
+
+  // 5b. SETUP STAF DAPUR UNTUK TENANT (KDS)
+  if (kitchenEmail && kitchenPassword) {
+    const kitchenPass = await bcrypt.hash(kitchenPassword, 10);
+    const kitchen = await prisma.user.upsert({
+      where: { email: kitchenEmail },
+      update: {
+        password: kitchenPass,
+        role: Role.DAPUR,
+        tenantId: tenant.id,
+        name: kitchenName,
+      },
+      create: {
+        email: kitchenEmail,
+        name: kitchenName,
+        password: kitchenPass,
+        role: Role.DAPUR,
+        tenantId: tenant.id,
+      },
+    });
+    console.log(`✅ Staf Dapur seeded: ${kitchen.email}`);
   }
 
   // 6. MASTER DATA TENANT (Bahan Baku & Menu Contoh)

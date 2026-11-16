@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Trash2, LayoutGrid } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, QrCode, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
@@ -175,6 +176,16 @@ export default function TablesPage() {
                     <p className="mt-1 rounded-md bg-brand-surface-alt px-2 py-0.5 text-[10px] font-medium text-brand-ink-muted">
                       {table.area || "Umum"}
                     </p>
+
+                    <Link
+                      href={`/o/nusakasir-cafe/${table.nomor_meja}`}
+                      target="_blank"
+                      className="mt-3 inline-flex items-center gap-1 rounded border border-brand-line bg-brand-surface px-2 py-1 text-[11px] font-medium text-brand-primary hover:bg-brand-primary-soft transition-colors"
+                      title="Buka Halaman Self-Order Tamu Meja ini"
+                    >
+                      <QrCode size={12} />
+                      <span>Link QR Tamu</span>
+                    </Link>
                   </div>
                 );
               })}

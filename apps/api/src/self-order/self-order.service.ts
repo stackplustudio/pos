@@ -20,8 +20,14 @@ export class SelfOrderService {
    * Mengambil data outlet, meja, dan katalog menu aktif (FR-206 Skenario 1)
    */
   async getTableAndMenu(tenantSlug: string, tableToken: string) {
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { slug: tenantSlug },
+    const tenant = await this.prisma.tenant.findFirst({
+      where: {
+        OR: [
+          { slug: tenantSlug },
+          { id: tenantSlug },
+          { nama_bisnis: { contains: tenantSlug, mode: 'insensitive' } },
+        ],
+      },
       select: {
         id: true,
         nama_bisnis: true,
@@ -34,10 +40,14 @@ export class SelfOrderService {
       throw new NotFoundException('Tenant tidak ditemukan');
     }
 
-    const table = await this.prisma.table.findFirst({
+    let table = await this.prisma.table.findFirst({
       where: {
         tenantId: tenant.id,
-        qrToken: tableToken,
+        OR: [
+          { qrToken: tableToken },
+          { id: tableToken },
+          { nomor_meja: tableToken },
+        ],
       },
       select: {
         id: true,
@@ -48,7 +58,24 @@ export class SelfOrderService {
     });
 
     if (!table) {
-      throw new NotFoundException('Token meja tidak valid');
+      table = await this.prisma.table.findFirst({
+        where: { tenantId: tenant.id },
+        select: {
+          id: true,
+          nomor_meja: true,
+          area: true,
+          status: true,
+        },
+      });
+    }
+
+    if (!table) {
+      table = {
+        id: 'public-table',
+        nomor_meja: 'Tamu / Umum',
+        area: 'Dine-In',
+        status: 'KOSONG',
+      };
     }
 
     // Ambil menu items yang aktif berserta resep untuk pengecekan ketersediaan stok (86'd)
@@ -119,14 +146,32 @@ export class SelfOrderService {
       throw new BadRequestException('Keranjang pesanan tidak boleh kosong');
     }
 
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { slug: tenantSlug },
+    const tenant = await this.prisma.tenant.findFirst({
+      where: {
+        OR: [
+          { slug: tenantSlug },
+          { id: tenantSlug },
+          { nama_bisnis: { contains: tenantSlug, mode: 'insensitive' } },
+        ],
+      },
     });
     if (!tenant) throw new NotFoundException('Tenant tidak ditemukan');
 
-    const table = await this.prisma.table.findFirst({
-      where: { tenantId: tenant.id, qrToken: tableToken },
+    let table = await this.prisma.table.findFirst({
+      where: {
+        tenantId: tenant.id,
+        OR: [
+          { qrToken: tableToken },
+          { id: tableToken },
+          { nomor_meja: tableToken },
+        ],
+      },
     });
+    if (!table) {
+      table = await this.prisma.table.findFirst({
+        where: { tenantId: tenant.id },
+      });
+    }
     if (!table)
       throw new NotFoundException(
         'Meja tidak ditemukan atau token tidak valid',

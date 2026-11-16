@@ -20,6 +20,9 @@ export class LoyaltyService {
    * Mengambil / membuat pengaturan program loyalty outlet (FR-213 Skenario 1)
    */
   async getLoyaltyProgram(tenantId: string) {
+    if (!tenantId) {
+      return null;
+    }
     let program = await this.prisma.loyaltyProgram.findUnique({
       where: { tenantId },
     });
@@ -72,8 +75,15 @@ export class LoyaltyService {
    * Menghitung dan menambahkan stamp saat transaksi selesai (FR-213 Skenario 1)
    */
   async addStampForOrder(tenantId: string, dto: AddStampDto) {
+    if (!tenantId) {
+      return {
+        stampsAdded: 0,
+        currentStamps: 0,
+        message: 'Tenant ID tidak valid',
+      };
+    }
     const program = await this.getLoyaltyProgram(tenantId);
-    if (!program.isActive) {
+    if (!program || !program.isActive) {
       return {
         stampsAdded: 0,
         currentStamps: 0,
@@ -138,6 +148,9 @@ export class LoyaltyService {
    */
   async redeemReward(tenantId: string, userId: string, dto: RedeemRewardDto) {
     const program = await this.getLoyaltyProgram(tenantId);
+    if (!program) {
+      throw new BadRequestException('Program loyalty belum diatur untuk tenant ini');
+    }
     const customer = await this.prisma.customer.findUnique({
       where: { tenantId_no_hp: { tenantId, no_hp: dto.customerPhone } },
     });

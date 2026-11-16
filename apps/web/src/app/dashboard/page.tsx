@@ -35,6 +35,11 @@ export default function DashboardPage() {
           return;
         }
 
+        if (user.role === "DAPUR") {
+          router.push("/dashboard/kds");
+          return;
+        }
+
         setUserData(user);
 
         if (user.role !== "KASIR") {

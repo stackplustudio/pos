@@ -94,10 +94,17 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
+    const baseSlug = (data.nama_bisnis || 'outlet')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+
     // Buat Tenant Baru & Akun Owner
     const tenant = await this.prisma.tenant.create({
       data: {
         nama_bisnis: data.nama_bisnis,
+        slug,
         no_hp: data.no_hp,
         status_langganan: 'ACTIVE',
         pajak_persen: 11,

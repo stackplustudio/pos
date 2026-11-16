@@ -15,6 +15,14 @@ export class SelfOrderController {
   constructor(private readonly selfOrderService: SelfOrderService) {}
 
   /**
+   * Mengambil data outlet & katalog menu digital publik tanpa meja (Katalog Umum)
+   */
+  @Get(':tenantSlug')
+  getPublicMenuCatalog(@Param('tenantSlug') tenantSlug: string) {
+    return this.selfOrderService.getTableAndMenu(tenantSlug, 'katalog');
+  }
+
+  /**
    * Mengambil data meja & menu aktif untuk halaman Self-Order (FR-206 Skenario 1)
    */
   @Get(':tenantSlug/:tableToken')

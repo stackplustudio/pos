@@ -48,6 +48,8 @@ function LoginContent() {
 
       if (response.data.user.role === "SUPER_ADMIN") {
         router.push("/dashboard/superadmin");
+      } else if (response.data.user.role === "DAPUR") {
+        router.push("/dashboard/kds");
       } else {
         router.push("/dashboard");
       }

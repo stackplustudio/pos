@@ -236,6 +236,24 @@ export default function POSPage() {
   const [isSyncingOffline, setIsSyncingOffline] = useState(false);
 
   useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      try {
+        const u = JSON.parse(userStr);
+        if (u.role === "SUPER_ADMIN") {
+          toast.error("Akun SuperAdmin tidak memiliki akses kasir POS outlet.");
+          router.push("/dashboard/superadmin");
+          return;
+        }
+        if (u.role === "DAPUR") {
+          router.push("/dashboard/kds");
+          return;
+        }
+      } catch {
+        // Abaikan parse error
+      }
+    }
+
     checkActiveShift();
     fetchMenus();
     fetchDiscounts();
