@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Trash2, LayoutGrid, QrCode, ExternalLink } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, QrCode } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface Table {
   id: string;
+  tenantId: string;
+  qrToken?: string | null;
   nomor_meja: string;
   area: string;
   status: string;
@@ -18,6 +21,7 @@ interface Table {
 export default function TablesPage() {
   const [tables, setTables] = useState<Table[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Form State
   const [nomorMeja, setNomorMeja] = useState("");
@@ -28,10 +32,13 @@ export default function TablesPage() {
   }, []);
 
   const fetchTables = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const response = await api.get("/tables");
       setTables(response.data);
     } catch {
+      setLoadError("Status meja gagal dimuat.");
       toast.error("Gagal mengambil data meja");
     } finally {
       setIsLoading(false);
@@ -64,15 +71,18 @@ export default function TablesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6">
+      <div className="workspace-header">
+        <div>
         <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
           Manajemen Meja
         </h1>
         <p className="mt-1 text-sm text-brand-ink-muted">
           Atur nomor dan area tata letak meja untuk pesanan makan di tempat (Dine-in).
         </p>
+        </div>
+        <p className="text-sm text-brand-ink-muted">{tables.filter((table) => table.status === "KOSONG").length} kosong · {tables.filter((table) => table.status !== "KOSONG").length} terisi</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -132,10 +142,8 @@ export default function TablesPage() {
 
         {/* Kolom Kanan: Grid Meja */}
         <div className="lg:col-span-2">
-          {isLoading ? (
-            <div className="flex h-48 items-center justify-center text-xs text-brand-ink-muted">
-              Memuat data meja…
-            </div>
+          {loadError ? <ErrorState message={loadError} onRetry={fetchTables} /> : isLoading ? (
+            <LoadingState label="Memuat status meja..." />
           ) : tables.length === 0 ? (
             <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-6 text-center text-xs text-brand-ink-muted">
               <LayoutGrid size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -159,7 +167,7 @@ export default function TablesPage() {
                       aria-hidden="true"
                     />
 
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute top-2 right-2">
                       <button
                         type="button"
                         onClick={() => handleDelete(table.id)}
@@ -176,15 +184,16 @@ export default function TablesPage() {
                     <p className="mt-1 rounded-md bg-brand-surface-alt px-2 py-0.5 text-[10px] font-medium text-brand-ink-muted">
                       {table.area || "Umum"}
                     </p>
+                    <p className={`mt-2 text-xs font-medium ${isVacant ? "text-success" : "text-warning"}`}>{isVacant ? "Kosong" : "Terisi"}</p>
 
                     <Link
-                      href={`/o/nusakasir-cafe/${table.nomor_meja}`}
+                      href={`/o/${encodeURIComponent(table.tenantId)}/${encodeURIComponent(table.qrToken || table.id)}`}
                       target="_blank"
                       className="mt-3 inline-flex items-center gap-1 rounded border border-brand-line bg-brand-surface px-2 py-1 text-[11px] font-medium text-brand-primary hover:bg-brand-primary-soft transition-colors"
                       title="Buka Halaman Self-Order Tamu Meja ini"
                     >
                       <QrCode size={12} />
-                      <span>Link QR Tamu</span>
+                      <span>Buka menu meja</span>
                     </Link>
                   </div>
                 );

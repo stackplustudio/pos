@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import {
   ShoppingCart,
@@ -12,8 +12,10 @@ import {
   ChevronRight,
   X,
 } from "lucide-react";
-import axios from "axios";
+import { api } from "@/lib/axios";
+import { ModalSurface } from "@/components/ui/modal-surface";
 import toast from "react-hot-toast";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface MenuItem {
   id: string;
@@ -68,25 +70,24 @@ export default function SelfOrderPage() {
   // Active category filter
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
 
-  useEffect(() => {
+  const loadMenu = useCallback(() => {
     if (!tenantSlug || !tableToken) return;
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-    axios
-      .get(`${apiUrl}/o/${tenantSlug}/${tableToken}`)
+    setIsLoading(true);
+    setErrorMsg("");
+    api
+      .get(`/o/${tenantSlug}/${tableToken}`)
       .then((res) => {
         setData(res.data);
       })
-      .catch((err) => {
-        setErrorMsg(
-          err.response?.data?.message ||
-            "Meja atau sesi pemesanan mandiri tidak ditemukan.",
-        );
+      .catch(() => {
+        setErrorMsg("Menu meja gagal dimuat. Coba lagi atau minta bantuan staf outlet untuk memeriksa kode QR.");
       })
       .finally(() => {
         setIsLoading(false);
       });
   }, [tenantSlug, tableToken]);
+
+  useEffect(() => { loadMenu(); }, [loadMenu]);
 
   const updateCart = (menuItemId: string, delta: number) => {
     const cur = cart[menuItemId] || 0;
@@ -110,12 +111,9 @@ export default function SelfOrderPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="text-center space-y-2">
-          <div className="size-8 border-2 border-brand-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-xs text-slate-500">Memuat menu meja...</p>
-        </div>
-      </div>
+      <main className="min-h-dvh bg-brand-background flex items-center justify-center p-4">
+        <LoadingState label="Memuat menu meja..." />
+      </main>
     );
   }
 
@@ -124,8 +122,8 @@ export default function SelfOrderPage() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="max-w-sm w-full bg-white rounded-2xl p-6 text-center shadow-sm border border-slate-200 space-y-3">
           <AlertCircle className="size-12 text-rose-500 mx-auto" />
-          <h2 className="text-base font-bold text-slate-800">QR Meja Tidak Valid</h2>
-          <p className="text-xs text-slate-500">{errorMsg}</p>
+          <h1 className="text-lg font-semibold text-brand-ink-dark">Menu meja belum dapat dibuka</h1>
+          <ErrorState message={errorMsg || "Menu meja belum tersedia. Minta bantuan staf outlet."} onRetry={loadMenu} />
         </div>
       </div>
     );
@@ -157,9 +155,8 @@ export default function SelfOrderPage() {
 
     setIsSubmitting(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-      const res = await axios.post(
-        `${apiUrl}/o/${tenantSlug}/${tableToken}/order`,
+      const res = await api.post(
+        `/o/${tenantSlug}/${tableToken}/order`,
         {
           customerName: customerName.trim() || undefined,
           paymentMethod,
@@ -190,7 +187,7 @@ export default function SelfOrderPage() {
             <CheckCircle2 size={32} />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-800">Pesanan Diterima!</h2>
+            <h1 className="text-xl font-semibold text-brand-ink-dark">Pesanan diterima</h1>
             <p className="text-xs text-slate-500 mt-1">
               Pesanan untuk <strong>Meja {data.table.nomorMeja}</strong> telah masuk ke antrean dapur.
             </p>
@@ -239,11 +236,11 @@ export default function SelfOrderPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 font-sans">
+    <div className="guest-workspace min-h-dvh bg-brand-background pb-24 font-sans">
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 shadow-xs">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <div>
+      <header className="sticky top-0 z-20 bg-brand-surface border-b border-brand-line px-4 py-3">
+        <div className="max-w-md mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-primary block">
               Self-Order NusaKasir
             </span>
@@ -264,6 +261,7 @@ export default function SelfOrderPage() {
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
             onClick={() => setActiveCategory("ALL")}
+            aria-pressed={activeCategory === "ALL"}
             className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
               activeCategory === "ALL"
                 ? "bg-slate-900 text-white border-slate-900"
@@ -276,6 +274,7 @@ export default function SelfOrderPage() {
             <button
               key={cat}
               onClick={() => setActiveCategory(cat!)}
+              aria-pressed={activeCategory === cat}
               className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
                 activeCategory === cat
                   ? "bg-slate-900 text-white border-slate-900"
@@ -289,6 +288,8 @@ export default function SelfOrderPage() {
 
         {/* Menu Items List */}
         <div className="space-y-3">
+          <h2 className="sr-only">Pilihan menu meja</h2>
+          {filteredMenus.length === 0 && <EmptyState icon={<ShoppingCart size={24} aria-hidden="true" />} title="Menu belum tersedia" description="Minta bantuan staf outlet untuk melihat menu yang dapat dipesan." />}
           {filteredMenus.map((menu) => {
             const qty = cart[menu.id] || 0;
             return (
@@ -301,8 +302,8 @@ export default function SelfOrderPage() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-slate-900">{menu.nama}</h3>
                       {!menu.isAvailable && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
@@ -334,6 +335,7 @@ export default function SelfOrderPage() {
                       <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
                         <button
                           onClick={() => updateCart(menu.id, -1)}
+                          aria-label={`Kurangi ${menu.nama}`}
                           className="size-6 rounded-md bg-white flex items-center justify-center text-slate-700 shadow-2xs"
                         >
                           <Minus size={13} />
@@ -343,6 +345,7 @@ export default function SelfOrderPage() {
                         </span>
                         <button
                           onClick={() => updateCart(menu.id, 1)}
+                          aria-label={`Tambah ${menu.nama}`}
                           className="size-6 rounded-md bg-white flex items-center justify-center text-slate-700 shadow-2xs"
                         >
                           <Plus size={13} />
@@ -380,7 +383,7 @@ export default function SelfOrderPage() {
 
       {/* Cart Drawer / Bottom Sheet */}
       {isCartOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <ModalSurface title="Ringkasan pesanan meja" onClose={() => setIsCartOpen(false)}>
           <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
@@ -391,6 +394,7 @@ export default function SelfOrderPage() {
               </div>
               <button
                 onClick={() => setIsCartOpen(false)}
+                aria-label="Tutup ringkasan pesanan"
                 className="text-slate-400 hover:text-slate-700"
               >
                 <X size={18} />
@@ -401,16 +405,17 @@ export default function SelfOrderPage() {
               {/* Items List */}
               <div className="space-y-3">
                 {cartItems.map(({ menu, qty, subtotal }) => (
-                  <div key={menu.id} className="flex items-center justify-between text-xs">
-                    <div className="flex-1">
+                  <div key={menu.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                    <div className="col-span-2 min-w-0">
                       <div className="font-semibold text-slate-800">{menu.nama}</div>
                       <div className="text-[11px] text-slate-400 tabular-nums">
                         {formatRupiah(menu.harga_jual)}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200 mx-3">
+                    <div className="flex w-fit items-center gap-2 bg-brand-surface-alt p-1 rounded-lg border border-brand-line">
                       <button
                         onClick={() => updateCart(menu.id, -1)}
+                        aria-label={`Kurangi ${menu.nama}`}
                         className="size-5 rounded bg-white flex items-center justify-center text-slate-700"
                       >
                         <Minus size={11} />
@@ -420,6 +425,7 @@ export default function SelfOrderPage() {
                       </span>
                       <button
                         onClick={() => updateCart(menu.id, 1)}
+                        aria-label={`Tambah ${menu.nama}`}
                         className="size-5 rounded bg-white flex items-center justify-center text-slate-700"
                       >
                         <Plus size={11} />
@@ -435,10 +441,11 @@ export default function SelfOrderPage() {
               {/* Form Input Pelanggan & Pembayaran */}
               <div className="pt-3 border-t border-slate-200 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <label htmlFor="guest-customer-name" className="block text-sm font-medium text-brand-ink mb-1.5">
                     Nama Pemesan (Opsional)
                   </label>
                   <input
+                    id="guest-customer-name"
                     type="text"
                     placeholder="Contoh: Budi"
                     value={customerName}
@@ -455,6 +462,7 @@ export default function SelfOrderPage() {
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("CASHIER")}
+                      aria-pressed={paymentMethod === "CASHIER"}
                       className={`p-2.5 rounded-lg border text-xs font-semibold transition-all ${
                         paymentMethod === "CASHIER"
                           ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
@@ -466,6 +474,7 @@ export default function SelfOrderPage() {
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("QRIS")}
+                      aria-pressed={paymentMethod === "QRIS"}
                       className={`p-2.5 rounded-lg border text-xs font-semibold transition-all ${
                         paymentMethod === "QRIS"
                           ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
@@ -509,7 +518,7 @@ export default function SelfOrderPage() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

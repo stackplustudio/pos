@@ -16,6 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
+import { formatDateInput } from "@/lib/format";
 
 interface CashierAuditItem {
   kasirId: string;
@@ -24,28 +27,27 @@ interface CashierAuditItem {
   totalOrders: number;
   voidCount: number;
   voidValue: number;
-  voidRatioBpsActual: number;
-  manualDiscountCount: number;
+  voidRatioBps: number;
+  discountLogCount: number;
   cashShortageCount: number;
   isRedFlagged: boolean;
-  redFlagReasons: string[];
+  flagReasons: string[];
 }
 
 interface AuditReportResponse {
   period: { startDate?: string; endDate?: string };
-  thresholds: { voidRatioBps: number; cashShortageMaxCount: number };
+  thresholds?: { voidRatioBps: number; cashShortageMaxCount: number };
   data: CashierAuditItem[];
 }
 
 export default function CashierAuditPage() {
   const [report, setReport] = useState<AuditReportResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Date filters
-  const today = new Date().toISOString().split("T")[0];
-  const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    .toISOString()
-    .split("T")[0];
+  const today = formatDateInput(new Date());
+  const firstDayOfMonth = formatDateInput(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [startDate, setStartDate] = useState(firstDayOfMonth);
   const [endDate, setEndDate] = useState(today);
 
@@ -57,6 +59,7 @@ export default function CashierAuditPage() {
 
   const fetchAuditReport = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const params = new URLSearchParams();
       if (startDate) params.append("startDate", startDate);
@@ -65,6 +68,7 @@ export default function CashierAuditPage() {
       const res = await api.get(`/audit/cashier?${params.toString()}`);
       setReport(res.data);
     } catch {
+      setLoadError("Laporan audit kasir gagal dimuat.");
       toast.error("Gagal memuat laporan audit kasir");
     } finally {
       setIsLoading(false);
@@ -111,9 +115,9 @@ export default function CashierAuditPage() {
   const redFlaggedCount = report?.data.filter((item) => item.isRedFlagged).length || 0;
 
   return (
-    <div className="space-y-6">
+    <div className="workspace space-y-6">
       {/* Page Title & PIN Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark">
             Audit Kasir &amp; Pencegahan Fraud
@@ -140,8 +144,7 @@ export default function CashierAuditPage() {
               Peringatan: Terdeteksi Anomali Kasir ({redFlaggedCount} Staf)
             </h4>
             <p className="text-xs text-rose-700 mt-0.5">
-              Terdapat kasir dengan tingkat void transaksi melebihi 5% atau selisih kas fisik berulang.
-              Segera lakukan investigasi rekaman CCTV atau konfirmasi fisik.
+              Terdapat transaksi void atau selisih kas yang melewati ambang audit. Tinjau alasan dan catatan transaksi bersama kasir terkait.
             </p>
           </div>
         </div>
@@ -155,6 +158,7 @@ export default function CashierAuditPage() {
         </div>
         <input
           type="date"
+          aria-label="Tanggal awal audit"
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -162,6 +166,7 @@ export default function CashierAuditPage() {
         <span className="text-xs text-brand-ink-muted">s/d</span>
         <input
           type="date"
+          aria-label="Tanggal akhir audit"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
           className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -187,14 +192,12 @@ export default function CashierAuditPage() {
             </p>
           </div>
           <span className="text-xs text-brand-ink-muted bg-brand-surface-alt px-2.5 py-1 rounded-full border border-brand-line">
-            Ambang batas void: 5% | Toleransi selisih kas: 3x
+            Ambang void: {new Intl.NumberFormat("id-ID").format((report?.thresholds?.voidRatioBps ?? 300) / 100)}% · Selisih kas: {report?.thresholds?.cashShortageMaxCount ?? 3} kali
           </span>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-8 text-center text-xs text-brand-ink-muted">
-              Memuat data audit...
-            </div>
+          {loadError ? <ErrorState message={loadError} onRetry={fetchAuditReport} /> : isLoading ? (
+            <LoadingState label="Memuat audit kasir..." />
           ) : !report?.data || report.data.length === 0 ? (
             <div className="p-12 text-center">
               <FileSearch size={36} className="mx-auto text-brand-ink-muted opacity-40 mb-2" />
@@ -205,7 +208,7 @@ export default function CashierAuditPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="data-table">
                 <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                   <tr>
                     <th className="py-3 px-4">Nama Kasir</th>
@@ -242,18 +245,18 @@ export default function CashierAuditPage() {
                       <td className="py-3 px-4 text-center tabular-nums">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            row.voidRatioBpsActual > 500
+                            row.voidRatioBps > (report.thresholds?.voidRatioBps ?? 300)
                               ? "bg-rose-100 text-rose-700 border border-rose-200"
                               : "text-brand-ink-muted"
                           }`}
                         >
-                          {(row.voidRatioBpsActual / 100).toFixed(1)}%
+                          {new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(row.voidRatioBps / 100)}%
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                            row.cashShortageCount >= 3
+                            row.cashShortageCount >= (report.thresholds?.cashShortageMaxCount ?? 3)
                               ? "bg-rose-100 text-rose-700 border border-rose-200"
                               : "text-brand-ink-muted"
                           }`}
@@ -262,13 +265,13 @@ export default function CashierAuditPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums text-brand-ink">
-                        {row.manualDiscountCount} kali
+                        {row.discountLogCount} kali
                       </td>
                       <td className="py-3 px-4 text-center">
                         {row.isRedFlagged ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-300">
                             <ShieldAlert size={12} />
-                            RED FLAG
+                            Perlu ditinjau
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -288,7 +291,7 @@ export default function CashierAuditPage() {
 
       {/* Modal Atur PIN Approval (FR-205 Skenario 4) */}
       {isPinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <ModalSurface title="Atur PIN approval manager" onClose={() => setIsPinModalOpen(false)}>
           <div className="w-full max-w-sm bg-brand-surface rounded-xl border border-brand-line shadow-lg overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-brand-line">
               <div className="flex items-center gap-2">
@@ -299,6 +302,7 @@ export default function CashierAuditPage() {
               </div>
               <button
                 onClick={() => setIsPinModalOpen(false)}
+                aria-label="Tutup pengaturan PIN"
                 className="text-brand-ink-muted hover:text-brand-ink-dark"
               >
                 <X size={18} />
@@ -311,10 +315,13 @@ export default function CashierAuditPage() {
               </p>
 
               <div>
-                <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                <label htmlFor="new-approval-pin" className="block text-sm font-medium text-brand-ink mb-1.5">
                   PIN Baru (6 Digit Angka)
                 </label>
                 <Input
+                  id="new-approval-pin"
+                  inputMode="numeric"
+                  autoComplete="new-password"
                   type="password"
                   maxLength={6}
                   placeholder="Misal: 123456"
@@ -326,10 +333,13 @@ export default function CashierAuditPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                <label htmlFor="confirm-approval-pin" className="block text-sm font-medium text-brand-ink mb-1.5">
                   Ulangi PIN Baru
                 </label>
                 <Input
+                  id="confirm-approval-pin"
+                  inputMode="numeric"
+                  autoComplete="new-password"
                   type="password"
                   maxLength={6}
                   placeholder="Ketik ulang PIN"
@@ -359,7 +369,7 @@ export default function CashierAuditPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

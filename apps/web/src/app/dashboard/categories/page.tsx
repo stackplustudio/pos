@@ -3,7 +3,10 @@
 import { useState, useEffect } from "react";
 import { Plus, Edit2, Trash2, FolderTree, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
 
@@ -15,6 +18,7 @@ interface Category {
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -28,10 +32,13 @@ export default function CategoriesPage() {
   }, []);
 
   const fetchCategories = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/categories");
       setCategories(res.data);
     } catch {
+      setLoadError("Daftar kategori gagal dimuat.");
       toast.error("Gagal memuat data kategori");
     } finally {
       setIsLoading(false);
@@ -75,8 +82,7 @@ export default function CategoriesPage() {
     }
   };
 
-  const handleDelete = async (id: string, nama: string) => {
-    if (!confirm(`Yakin ingin menghapus kategori "${nama}"?`)) return;
+  const handleDelete = async (id: string) => {
 
     try {
       await api.delete(`/categories/${id}`);
@@ -88,9 +94,9 @@ export default function CategoriesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace max-w-4xl font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Kategori Menu
@@ -112,10 +118,8 @@ export default function CategoriesPage() {
 
       {/* Tabel Kategori */}
       <div className="overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-xs">
-        {isLoading ? (
-          <div className="flex h-48 items-center justify-center text-xs text-brand-ink-muted">
-            Memuat data kategori…
-          </div>
+        {loadError ? <ErrorState message={loadError} onRetry={fetchCategories} /> : isLoading ? (
+          <LoadingState label="Memuat kategori..." />
         ) : categories.length === 0 ? (
           <div className="flex h-48 flex-col items-center justify-center p-6 text-center text-xs text-brand-ink-muted">
             <FolderTree size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -151,14 +155,17 @@ export default function CategoriesPage() {
                   >
                     <Edit2 size={15} aria-hidden="true" />
                   </button>
-                  <button
+                  <ConfirmAction
                     type="button"
-                    onClick={() => handleDelete(cat.id, cat.nama_kategori)}
+                    onConfirm={() => handleDelete(cat.id)}
+                    confirmTitle="Hapus kategori?"
+                    description={`Kategori ${cat.nama_kategori} akan dihapus dari daftar kategori outlet.`}
+                    confirmLabel="Hapus kategori"
                     className="inline-flex size-8 items-center justify-center rounded-lg text-brand-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus-visible:ring-2 focus-visible:ring-danger"
                     aria-label={`Hapus kategori ${cat.nama_kategori}`}
                   >
                     <Trash2 size={15} aria-hidden="true" />
-                  </button>
+                  </ConfirmAction>
                 </div>
               </div>
             ))}
@@ -168,7 +175,7 @@ export default function CategoriesPage() {
 
       {/* Modal Tambah / Edit Kategori */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title={isEditing ? "Ubah kategori" : "Tambah kategori"} onClose={() => setIsModalOpen(false)}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface shadow-md overflow-hidden">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -226,7 +233,7 @@ export default function CategoriesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

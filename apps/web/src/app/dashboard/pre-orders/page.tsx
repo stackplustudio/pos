@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface PreOrderItem {
   id: string;
@@ -62,6 +64,7 @@ export default function PreOrdersPage() {
   const [materialNeeds, setMaterialNeeds] = useState<MaterialNeed[]>([]);
   const [menuOptions, setMenuOptions] = useState<MenuItemOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Modal Create Pre-Order
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -91,6 +94,7 @@ export default function PreOrdersPage() {
 
   const fetchPreOrders = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const [ordersRes, materialsRes] = await Promise.all([
         api.get("/pre-orders"),
@@ -99,6 +103,7 @@ export default function PreOrdersPage() {
       setOrders(ordersRes.data || []);
       setMaterialNeeds(materialsRes.data || []);
     } catch {
+      setLoadError("Daftar pre-order dan kebutuhan bahan gagal dimuat.");
       toast.error("Gagal memuat data pre-order");
     } finally {
       setIsLoading(false);
@@ -240,8 +245,10 @@ export default function PreOrdersPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="workspace space-y-6 pb-12">
+      {loadError && <ErrorState message={loadError} onRetry={fetchPreOrders} />}
+      {isLoading && <LoadingState label="Memuat pre-order..." />}
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <CalendarDays className="w-7 h-7 text-indigo-600" />
@@ -263,9 +270,10 @@ export default function PreOrdersPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-neutral-200">
+      <div className="workspace-tabs flex border-b border-brand-line">
         <button
           onClick={() => setActiveTab("orders")}
+          aria-pressed={activeTab === "orders"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "orders"
               ? "border-indigo-600 text-indigo-600"
@@ -278,6 +286,7 @@ export default function PreOrdersPage() {
 
         <button
           onClick={() => setActiveTab("materials")}
+          aria-pressed={activeTab === "materials"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "materials"
               ? "border-indigo-600 text-indigo-600"
@@ -290,7 +299,7 @@ export default function PreOrdersPage() {
       </div>
 
       {/* TAB 1: DAFTAR PRE-ORDER */}
-      {activeTab === "orders" && (
+      {activeTab === "orders" && !isLoading && !loadError && (
         <div className="space-y-4">
           {orders.length === 0 ? (
             <Card className="text-center py-12">
@@ -401,7 +410,7 @@ export default function PreOrdersPage() {
       )}
 
       {/* TAB 2: KEBUTUHAN BAHAN BAKU 7 HARI */}
-      {activeTab === "materials" && (
+      {activeTab === "materials" && !isLoading && !loadError && (
         <Card>
           <CardHeader className="border-b border-neutral-100 pb-3">
             <CardTitle className="text-base font-semibold text-neutral-900 flex items-center gap-2">
@@ -416,7 +425,7 @@ export default function PreOrdersPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="data-table">
                   <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left font-medium">
                     <tr>
                       <th className="p-4">Nama Bahan</th>
@@ -460,8 +469,8 @@ export default function PreOrdersPage() {
 
       {/* Modal Create Pre-Order */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4 my-8">
+        <ModalSurface title="Buat pre-order" onClose={() => setIsCreateOpen(false)}>
+          <div className="bg-brand-surface rounded-xl border border-brand-line shadow-lg max-w-lg w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">Buat Pre-Order / Katering Baru</h3>
             <form onSubmit={handleCreatePreOrder} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -473,6 +482,7 @@ export default function PreOrdersPage() {
                     required
                     placeholder="Contoh: Bu Rina"
                     value={createForm.customerName}
+                    aria-label="Nama pelanggan pre-order"
                     onChange={(e) =>
                       setCreateForm({ ...createForm, customerName: e.target.value })
                     }
@@ -486,6 +496,8 @@ export default function PreOrdersPage() {
                     required
                     placeholder="08123456789"
                     value={createForm.customerPhone}
+                    aria-label="Nomor HP pelanggan pre-order"
+                    inputMode="tel"
                     onChange={(e) =>
                       setCreateForm({ ...createForm, customerPhone: e.target.value })
                     }
@@ -501,6 +513,7 @@ export default function PreOrdersPage() {
                   required
                   type="datetime-local"
                   value={createForm.pickupAt}
+                  aria-label="Tanggal dan waktu pengambilan"
                   onChange={(e) =>
                     setCreateForm({ ...createForm, pickupAt: e.target.value })
                   }
@@ -575,6 +588,7 @@ export default function PreOrdersPage() {
                     min="0"
                     placeholder="0"
                     value={createForm.dpAmount}
+                    aria-label="Uang muka pre-order"
                     onChange={(e) =>
                       setCreateForm({ ...createForm, dpAmount: e.target.value })
                     }
@@ -587,6 +601,7 @@ export default function PreOrdersPage() {
                   <select
                     className="w-full h-10 px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     value={createForm.paymentMethod}
+                    aria-label="Metode pembayaran uang muka"
                     onChange={(e) =>
                       setCreateForm({ ...createForm, paymentMethod: e.target.value })
                     }
@@ -616,13 +631,13 @@ export default function PreOrdersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Fulfill Pre-order */}
       {isFulfillOpen && fulfillOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <ModalSurface title="Lunasi dan serahkan pesanan" onClose={() => setIsFulfillOpen(false)}>
+          <div className="bg-brand-surface rounded-xl border border-brand-line shadow-lg max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">Lunasi & Serahkan Pesanan</h3>
             <p className="text-xs text-neutral-500">
               Pelanggan: <strong className="text-neutral-800">{fulfillOrder.nama_pelanggan}</strong> • Total Pesanan: Rp {fulfillOrder.total.toLocaleString("id-ID")}
@@ -638,6 +653,7 @@ export default function PreOrdersPage() {
                   type="number"
                   min="0"
                   value={fulfillAmount}
+                  aria-label="Nominal pelunasan pre-order"
                   onChange={(e) => setFulfillAmount(e.target.value)}
                 />
               </div>
@@ -649,6 +665,7 @@ export default function PreOrdersPage() {
                 <select
                   className="w-full h-10 px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   value={fulfillMethod}
+                  aria-label="Metode pelunasan pre-order"
                   onChange={(e) => setFulfillMethod(e.target.value)}
                 >
                   <option value="TUNAI">Tunai</option>
@@ -679,13 +696,13 @@ export default function PreOrdersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Cancel Pre-order */}
       {isCancelOpen && cancelOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <ModalSurface title="Batalkan pre-order" onClose={() => setIsCancelOpen(false)}>
+          <div className="bg-brand-surface rounded-xl border border-brand-line shadow-lg max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">Batalkan Pre-Order</h3>
             <form onSubmit={handleCancelPreOrder} className="space-y-4">
               <div>
@@ -695,6 +712,7 @@ export default function PreOrdersPage() {
                 <Input
                   placeholder="Contoh: Pelanggan membatalkan acara"
                   value={cancelReason}
+                  aria-label="Alasan pembatalan pre-order"
                   onChange={(e) => setCancelReason(e.target.value)}
                 />
               </div>
@@ -724,6 +742,8 @@ export default function PreOrdersPage() {
                     maxLength={6}
                     placeholder="Masukkan 6-digit PIN"
                     value={approverPin}
+                    aria-label="PIN persetujuan pengembalian uang muka"
+                    inputMode="numeric"
                     onChange={(e) => setApproverPin(e.target.value)}
                     className="font-mono text-center tracking-widest text-base"
                   />
@@ -748,7 +768,7 @@ export default function PreOrdersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

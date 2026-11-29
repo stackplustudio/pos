@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState, EmptyState } from "@/components/ui/state-views";
+import { formatDateInput } from "@/lib/format";
 
 type ChannelType = "GOFOOD" | "GRABFOOD" | "SHOPEEFOOD";
 
@@ -34,7 +36,7 @@ interface MenuItem {
   id: string;
   nama: string;
   harga_jual: number;
-  kategori?: { nama_kategori: string };
+  category?: { nama_kategori: string };
 }
 
 
@@ -42,10 +44,8 @@ export default function ChannelsPage() {
   const [activeTab, setActiveTab] = useState<"report" | "config" | "prices">("report");
 
   // Filter dates
-  const today = new Date().toISOString().split("T")[0];
-  const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    .toISOString()
-    .split("T")[0];
+  const today = formatDateInput(new Date());
+  const firstDayOfMonth = formatDateInput(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [startDate, setStartDate] = useState(firstDayOfMonth);
   const [endDate, setEndDate] = useState(today);
 
@@ -61,15 +61,21 @@ export default function ChannelsPage() {
   const [selectedChannelForPrices, setSelectedChannelForPrices] = useState<ChannelType>("GOFOOD");
 
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [configError, setConfigError] = useState("");
+  const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
 
   // Load report
   const fetchReport = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get(`/channels/report?startDate=${startDate}&endDate=${endDate}`);
       setReports(res.data);
     } catch {
+      setLoadError("Laporan channel gagal dimuat.");
       toast.error("Gagal memuat laporan per channel");
     } finally {
       setIsLoading(false);
@@ -78,6 +84,8 @@ export default function ChannelsPage() {
 
   // Load configs
   const fetchConfigs = async () => {
+    setIsLoadingConfig(true);
+    setConfigError("");
     try {
       const res = await api.get("/channels");
       const map: Record<ChannelType, ChannelConfig> = {
@@ -92,15 +100,20 @@ export default function ChannelsPage() {
       }
       setConfigs(map);
     } catch {
+      setConfigError("Pengaturan komisi gagal dimuat. Coba lagi sebelum mengubahnya.");
       toast.error("Gagal memuat konfigurasi channel");
+    } finally {
+      setIsLoadingConfig(false);
     }
   };
 
   // Load menus & prices for selected channel
   const fetchMenusAndPrices = useCallback(async () => {
+    setLoadError("");
+    setIsLoading(true);
     try {
       const [menuRes, priceRes] = await Promise.all([
-        api.get("/menus"),
+        api.get("/menu-items"),
         api.get(`/channels/${selectedChannelForPrices}/prices`),
       ]);
       setMenus(menuRes.data || []);
@@ -111,7 +124,10 @@ export default function ChannelsPage() {
       }
       setChannelPrices(priceMap);
     } catch {
+      setLoadError("Harga menu per channel gagal dimuat.");
       toast.error("Gagal memuat daftar harga channel");
+    } finally {
+      setIsLoading(false);
     }
   }, [selectedChannelForPrices]);
 
@@ -146,6 +162,12 @@ export default function ChannelsPage() {
   };
 
   const handleSavePrice = async (menuItemId: string, price: number) => {
+    if (savingPriceId) return;
+    if (!Number.isSafeInteger(Number(price)) || Number(price) < 0) {
+      toast.error("Masukkan harga Rupiah berupa angka bulat, minimal 0.");
+      return;
+    }
+    setSavingPriceId(menuItemId);
     try {
       await api.put("/channels/prices", {
         channel: selectedChannelForPrices,
@@ -153,9 +175,10 @@ export default function ChannelsPage() {
         price: Number(price),
       });
       toast.success("Harga khusus berhasil diperbarui!");
-      fetchMenusAndPrices();
     } catch {
       toast.error("Gagal memperbarui harga channel");
+    } finally {
+      setSavingPriceId(null);
     }
   };
 
@@ -168,12 +191,13 @@ export default function ChannelsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="workspace space-y-6">
+      {loadError && <ErrorState message={loadError} onRetry={activeTab === "prices" ? fetchMenusAndPrices : fetchReport} />}
       {/* Page Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark">
-            Multi-Channel Sales (Online Delivery)
+            Penjualan per channel
           </h1>
           <p className="text-xs text-brand-ink-muted mt-1">
             Konfigurasi margin komisi ojek online, harga khusus per platform, dan analisis laba bersih channel.
@@ -182,9 +206,10 @@ export default function ChannelsPage() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex border-b border-brand-line gap-2">
+      <div className="workspace-tabs flex border-b border-brand-line gap-2">
         <button
           onClick={() => setActiveTab("report")}
+          aria-pressed={activeTab === "report"}
           className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === "report"
               ? "border-brand-primary text-brand-primary"
@@ -195,16 +220,18 @@ export default function ChannelsPage() {
         </button>
         <button
           onClick={() => setActiveTab("config")}
+          aria-pressed={activeTab === "config"}
           className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === "config"
               ? "border-brand-primary text-brand-primary"
               : "border-transparent text-brand-ink-muted hover:text-brand-ink"
           }`}
         >
-          Integrasi &amp; Komisi
+          Pengaturan komisi
         </button>
         <button
           onClick={() => setActiveTab("prices")}
+          aria-pressed={activeTab === "prices"}
           className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === "prices"
               ? "border-brand-primary text-brand-primary"
@@ -226,6 +253,7 @@ export default function ChannelsPage() {
             </div>
             <input
               type="date"
+              aria-label="Tanggal awal laporan channel"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -233,6 +261,7 @@ export default function ChannelsPage() {
             <span className="text-xs text-brand-ink-muted">s/d</span>
             <input
               type="date"
+              aria-label="Tanggal akhir laporan channel"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -247,7 +276,7 @@ export default function ChannelsPage() {
           </div>
 
           {/* KPI Summary per Channel */}
-          {reports.length === 0 ? (
+          {isLoading ? <LoadingState label="Memuat laporan channel..." /> : loadError ? null : reports.length === 0 ? (
             <Card className="p-12 text-center border border-brand-line bg-brand-surface">
               <Share2 size={36} className="mx-auto text-brand-ink-muted opacity-40 mb-2" />
               <p className="text-sm font-medium text-brand-ink-dark">Belum ada data pesanan online</p>
@@ -306,7 +335,9 @@ export default function ChannelsPage() {
       )}
 
       {/* TAB 2: Konfigurasi Komisi & Integrasi (FR-204 Skenario 1) */}
-      {activeTab === "config" && (
+      {activeTab === "config" && configError && <ErrorState message={configError} onRetry={fetchConfigs} />}
+      {activeTab === "config" && isLoadingConfig && <LoadingState label="Memuat pengaturan komisi..." />}
+      {activeTab === "config" && !configError && !isLoadingConfig && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {(["GOFOOD", "GRABFOOD", "SHOPEEFOOD"] as ChannelType[]).map((ch) => {
             const cfg = configs[ch];
@@ -347,6 +378,7 @@ export default function ChannelsPage() {
                       min="0"
                       max="50"
                       value={cfg.commissionBps / 100}
+                      aria-label={`Komisi ${ch} dalam persen`}
                       onChange={(e) =>
                         setConfigs({
                           ...configs,
@@ -391,11 +423,13 @@ export default function ChannelsPage() {
                 Atur harga jual berbeda untuk menutupi potongan komisi aplikasi.
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(["GOFOOD", "GRABFOOD", "SHOPEEFOOD"] as ChannelType[]).map((ch) => (
                 <button
                   key={ch}
                   onClick={() => setSelectedChannelForPrices(ch)}
+                  disabled={!!savingPriceId}
+                  aria-pressed={selectedChannelForPrices === ch}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                     selectedChannelForPrices === ch
                       ? "bg-brand-primary text-white border-brand-primary"
@@ -411,17 +445,22 @@ export default function ChannelsPage() {
           <Card className="border border-brand-line bg-brand-surface overflow-hidden">
             <CardHeader className="p-4 border-b border-brand-line">
               <CardTitle className="text-sm font-semibold text-brand-ink-dark">
-                Katalog Menu — Harga Khusus {selectedChannelForPrices}
+                Harga menu untuk {selectedChannelForPrices}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+              {isLoading ? <LoadingState label="Memuat harga menu channel..." /> : loadError ? (
+                <p className="p-5 text-sm text-brand-ink-muted">Harga belum dapat dimuat. Gunakan Coba lagi untuk melanjutkan.</p>
+              ) : menus.length === 0 ? (
+                <EmptyState icon={<Share2 size={24} aria-hidden="true" />} title="Belum ada menu untuk diatur" description="Tambahkan menu di katalog terlebih dahulu, lalu atur harga khusus untuk tiap channel." />
+              ) : <div className="overflow-x-auto">
+                <table className="data-table">
+                  <caption className="sr-only">Harga khusus menu per channel</caption>
                   <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                     <tr>
                       <th className="py-3 px-4">Nama Menu</th>
                       <th className="py-3 px-4">Kategori</th>
-                      <th className="py-3 px-4 text-right">Harga Base (Dine In)</th>
+                      <th className="py-3 px-4 text-right">Harga normal</th>
                       <th className="py-3 px-4 text-right">Harga Khusus {selectedChannelForPrices}</th>
                       <th className="py-3 px-4 text-center">Aksi</th>
                     </tr>
@@ -433,14 +472,19 @@ export default function ChannelsPage() {
                         <tr key={item.id} className="hover:bg-brand-surface-alt/40 transition-colors">
                           <td className="py-3 px-4 font-medium text-brand-ink-dark">{item.nama}</td>
                           <td className="py-3 px-4 text-brand-ink-muted">
-                            {item.kategori?.nama_kategori || "-"}
+                            {item.category?.nama_kategori || "-"}
                           </td>
                           <td className="py-3 px-4 text-right tabular-nums text-brand-ink">
                             {formatRupiah(item.harga_jual)}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <input
+                              id={`channel-price-${item.id}`}
                               type="number"
+                              min="0"
+                              step="1"
+                              disabled={!!savingPriceId}
+                              aria-label={`Harga ${item.nama} untuk ${selectedChannelForPrices}`}
                               value={currentPrice}
                               onChange={(e) =>
                                 setChannelPrices({
@@ -455,9 +499,12 @@ export default function ChannelsPage() {
                             <Button
                               onClick={() => handleSavePrice(item.id, currentPrice)}
                               variant="outline"
+                              disabled={!!savingPriceId}
+                              aria-busy={savingPriceId === item.id}
+                              aria-label={`Simpan harga ${item.nama}`}
                               className="h-8 px-3 text-[11px]"
                             >
-                              Simpan
+                              {savingPriceId === item.id ? "Menyimpan..." : "Simpan"}
                             </Button>
                           </td>
                         </tr>
@@ -465,7 +512,7 @@ export default function ChannelsPage() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </div>}
             </CardContent>
           </Card>
         </div>

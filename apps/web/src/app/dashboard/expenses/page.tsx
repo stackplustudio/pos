@@ -15,10 +15,14 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
+import { formatDateInput } from "@/lib/format";
 
 interface Expense {
   id: string;
@@ -53,13 +57,13 @@ export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState<NetProfitSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [summaryError, setSummaryError] = useState("");
   const [isSummaryLoading, setIsSummaryLoading] = useState(true);
 
   // Filters
-  const today = new Date().toISOString().split("T")[0];
-  const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    .toISOString()
-    .split("T")[0];
+  const today = formatDateInput(new Date());
+  const firstDayOfMonth = formatDateInput(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   const [startDate, setStartDate] = useState(firstDayOfMonth);
   const [endDate, setEndDate] = useState(today);
@@ -75,6 +79,7 @@ export default function ExpensesPage() {
 
   const fetchExpenses = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const params = new URLSearchParams();
       if (startDate) params.append("startDate", startDate);
@@ -84,6 +89,7 @@ export default function ExpensesPage() {
       const res = await api.get(`/expenses?${params.toString()}`);
       setExpenses(res.data.data || []);
     } catch {
+      setLoadError("Riwayat pengeluaran gagal dimuat.");
       toast.error("Gagal memuat riwayat pengeluaran");
     } finally {
       setIsLoading(false);
@@ -92,6 +98,7 @@ export default function ExpensesPage() {
 
   const fetchSummary = useCallback(async () => {
     setIsSummaryLoading(true);
+    setSummaryError("");
     try {
       const params = new URLSearchParams();
       if (startDate) params.append("startDate", startDate);
@@ -100,6 +107,7 @@ export default function ExpensesPage() {
       const res = await api.get(`/expenses/net-profit?${params.toString()}`);
       setSummary(res.data);
     } catch {
+      setSummaryError("Ringkasan laba bersih gagal dimuat. Coba lagi untuk melihat nilai terbaru.");
       toast.error("Gagal menghitung ringkasan laba bersih");
     } finally {
       setIsSummaryLoading(false);
@@ -147,7 +155,6 @@ export default function ExpensesPage() {
       toast.error("Pengeluaran otomatis (kasir/recurring) tidak dapat dihapus manual");
       return;
     }
-    if (!confirm("Yakin ingin menghapus catatan pengeluaran ini?")) return;
 
     try {
       await api.delete(`/expenses/${id}`);
@@ -168,9 +175,9 @@ export default function ExpensesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="workspace space-y-6">
       {/* Header & Page Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark">
             Pengeluaran &amp; Laba Bersih
@@ -189,13 +196,14 @@ export default function ExpensesPage() {
       </div>
 
       {/* Date Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 bg-brand-surface p-4 rounded-xl border border-brand-line">
+      <div className="workspace-toolbar border-b border-brand-line">
         <div className="flex items-center gap-2 text-xs text-brand-ink-muted">
           <Calendar size={15} />
           <span>Periode:</span>
         </div>
         <input
           type="date"
+          aria-label="Tanggal awal periode pengeluaran"
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -203,6 +211,7 @@ export default function ExpensesPage() {
         <span className="text-xs text-brand-ink-muted">s/d</span>
         <input
           type="date"
+          aria-label="Tanggal akhir periode pengeluaran"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
           className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -211,6 +220,7 @@ export default function ExpensesPage() {
         <div className="flex items-center gap-2 ml-auto">
           <Filter size={15} className="text-brand-ink-muted" />
           <select
+            aria-label="Kategori pengeluaran"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="h-9 px-3 rounded-md border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -226,7 +236,7 @@ export default function ExpensesPage() {
       </div>
 
       {/* KPI Cards: Laba Bersih Breakdown (FR-203 Skenario 1) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {summaryError ? <ErrorState message={summaryError} onRetry={fetchSummary} /> : <div className="metric-strip" aria-label="Perhitungan laba bersih" aria-busy={isSummaryLoading}>
         {/* Omzet Kotor */}
         <Card className="p-4 border border-brand-line bg-brand-surface">
           <div className="flex items-center justify-between text-xs text-brand-ink-muted mb-2">
@@ -306,7 +316,7 @@ export default function ExpensesPage() {
           </div>
           <p className="text-[11px] text-brand-ink-muted mt-1">Laba Kotor − Beban Biaya</p>
         </Card>
-      </div>
+      </div>}
 
       {/* Expenses Table */}
       <Card className="border border-brand-line bg-brand-surface overflow-hidden">
@@ -324,21 +334,20 @@ export default function ExpensesPage() {
           </span>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-8 text-center text-xs text-brand-ink-muted">
-              Memuat data pengeluaran...
-            </div>
+          {loadError ? <ErrorState message={loadError} onRetry={fetchExpenses} /> : isLoading ? (
+            <LoadingState label="Memuat pengeluaran..." />
           ) : expenses.length === 0 ? (
             <div className="p-12 text-center">
               <Receipt size={36} className="mx-auto text-brand-ink-muted opacity-40 mb-2" />
               <p className="text-sm font-medium text-brand-ink-dark">Belum ada pengeluaran</p>
               <p className="text-xs text-brand-ink-muted mt-1">
-                Catat pengeluaran listrik, gaji, atau bahan baku untuk memantau laba bersih.
+                Catat biaya listrik, gaji, atau sewa. Biaya bahan baku sudah diperhitungkan melalui HPP.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="data-table">
+                <caption className="sr-only">Pengeluaran operasional pada periode terpilih</caption>
                 <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                   <tr>
                     <th className="py-3 px-4">Tanggal</th>
@@ -387,13 +396,17 @@ export default function ExpensesPage() {
                       </td>
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         {exp.source === "MANUAL" && (
-                          <button
-                            onClick={() => handleDelete(exp.id, exp.source)}
+                          <ConfirmAction
+                            onConfirm={() => handleDelete(exp.id, exp.source)}
+                            confirmTitle="Hapus pengeluaran?"
+                            description={`Catatan pengeluaran senilai ${formatRupiah(exp.amount)} akan dihapus dan laporan periode terkait akan berubah.`}
+                            confirmLabel="Hapus pengeluaran"
                             className="text-brand-ink-muted hover:text-rose-600 p-1 rounded-md transition-colors"
                             title="Hapus pengeluaran"
+                            aria-label="Hapus pengeluaran"
                           >
-                            <Trash2 size={15} />
-                          </button>
+                            <Trash2 size={15} aria-hidden="true" />
+                          </ConfirmAction>
                         )}
                       </td>
                     </tr>
@@ -407,12 +420,13 @@ export default function ExpensesPage() {
 
       {/* Modal Catat Pengeluaran */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <ModalSurface title="Catat pengeluaran" onClose={() => setIsModalOpen(false)}>
           <div className="w-full max-w-md bg-brand-surface rounded-xl border border-brand-line shadow-lg overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-brand-line">
               <h3 className="text-sm font-semibold text-brand-ink-dark">Catat Beban Pengeluaran</h3>
               <button
                 onClick={() => setIsModalOpen(false)}
+                aria-label="Tutup pencatatan pengeluaran"
                 className="text-brand-ink-muted hover:text-brand-ink-dark"
               >
                 <X size={18} />
@@ -421,10 +435,11 @@ export default function ExpensesPage() {
 
             <form onSubmit={handleCreateExpense} className="p-4 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                <label htmlFor="expense-category" className="block text-sm font-medium text-brand-ink mb-1.5">
                   Kategori Beban
                 </label>
                 <select
+                  id="expense-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
@@ -438,10 +453,12 @@ export default function ExpensesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                <label htmlFor="expense-amount" className="block text-sm font-medium text-brand-ink mb-1.5">
                   Nominal (Rp)
                 </label>
                 <Input
+                  id="expense-amount"
+                  inputMode="numeric"
                   type="text"
                   placeholder="Contoh: 150000"
                   value={amount}
@@ -452,10 +469,11 @@ export default function ExpensesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                <label htmlFor="expense-date" className="block text-sm font-medium text-brand-ink mb-1.5">
                   Tanggal Pengeluaran
                 </label>
                 <Input
+                  id="expense-date"
                   type="date"
                   value={spentAt}
                   onChange={(e) => setSpentAt(e.target.value)}
@@ -465,10 +483,11 @@ export default function ExpensesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                <label htmlFor="expense-note" className="block text-sm font-medium text-brand-ink mb-1.5">
                   Catatan / Keterangan (Opsional)
                 </label>
                 <Input
+                  id="expense-note"
                   type="text"
                   placeholder="Misal: Token listrik bulanan toko"
                   value={note}
@@ -496,7 +515,7 @@ export default function ExpensesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

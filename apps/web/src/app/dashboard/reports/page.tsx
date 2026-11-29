@@ -14,6 +14,7 @@ import {
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface TopMenuItem {
   id: string;
@@ -65,6 +66,7 @@ export default function ProfitLossPage() {
     categories: [],
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Filter Periode
   const currentDate = new Date();
@@ -78,6 +80,7 @@ export default function ProfitLossPage() {
 
   const fetchReport = async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const start = new Date(filterYear, filterMonth, 1).toISOString();
       const end = new Date(filterYear, filterMonth + 1, 0, 23, 59, 59).toISOString();
@@ -85,6 +88,7 @@ export default function ProfitLossPage() {
       const res = await api.get(`/analytics/profit-loss?startDate=${start}&endDate=${end}`);
       setReport(res.data);
     } catch {
+      setLoadError("Laporan keuangan gagal dimuat. Nilai sebelumnya belum diperbarui.");
       toast.error("Gagal memuat laporan keuangan");
     } finally {
       setIsLoading(false);
@@ -154,9 +158,9 @@ export default function ProfitLossPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman & Filter Periode */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Laporan Finansial & HPP Riil
@@ -200,6 +204,7 @@ export default function ProfitLossPage() {
             type="button"
             variant="outline"
             onClick={handleExportCSV}
+            disabled={isLoading || Boolean(loadError)}
             className="gap-1.5 h-10 text-xs font-semibold"
           >
             <Download size={14} aria-hidden="true" />
@@ -208,10 +213,8 @@ export default function ProfitLossPage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex h-56 items-center justify-center text-xs text-brand-ink-muted">
-          Menghitung rekapitulasi keuangan & HPP resep…
-        </div>
+      {loadError ? <ErrorState message={loadError} onRetry={fetchReport} /> : isLoading ? (
+        <LoadingState label="Menghitung laporan keuangan dan HPP..." />
       ) : (
         <div className="space-y-6">
           {/* Baris 1: Kartu Metrik Finansial Utama */}
@@ -325,7 +328,8 @@ export default function ProfitLossPage() {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="data-table">
+                  <caption className="sr-only">Menu terlaris dan profitabilitas pada periode terpilih</caption>
                   <thead className="border-b border-brand-line text-[11px] font-semibold text-brand-ink-muted uppercase">
                     <tr>
                       <th className="pb-2.5">#</th>

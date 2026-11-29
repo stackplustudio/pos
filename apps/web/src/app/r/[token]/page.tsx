@@ -1,18 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import {
   CheckCircle2,
   ShieldCheck,
   AlertCircle,
+  XCircle,
 } from "lucide-react";
-import axios from "axios";
+import { api } from "@/lib/axios";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface ReceiptData {
   order: {
     id: string;
     total: number;
+    subtotal?: number;
+    diskon?: number;
+    pajak?: number;
     tipe: string;
     status: string;
     channel: string;
@@ -39,26 +44,26 @@ export default function PublicReceiptPage() {
   const [isError, setIsError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  useEffect(() => {
+  const loadReceipt = useCallback(() => {
     if (!token) return;
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-    axios
-      .get(`${apiUrl}/r/${token}`)
+    setIsLoading(true);
+    setIsError(false);
+    setErrorMessage("");
+    api
+      .get(`/r/${token}`)
       .then((res) => {
         setReceipt(res.data);
       })
-      .catch((err) => {
+      .catch(() => {
         setIsError(true);
-        setErrorMessage(
-          err.response?.data?.message ||
-            "Struk digital tidak ditemukan atau telah kadaluarsa."
-        );
+        setErrorMessage("Struk gagal dimuat, tautannya tidak ditemukan, atau masa berlakunya sudah habis. Coba lagi atau minta struk kepada staf outlet.");
       })
       .finally(() => {
         setIsLoading(false);
       });
   }, [token]);
+
+  useEffect(() => { loadReceipt(); }, [loadReceipt]);
 
   const formatRupiah = (val: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -70,12 +75,9 @@ export default function PublicReceiptPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-        <div className="text-center space-y-2">
-          <div className="size-8 border-2 border-brand-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-xs text-slate-500">Memuat struk digital...</p>
-        </div>
-      </div>
+      <main className="min-h-dvh bg-brand-background flex items-center justify-center p-4">
+        <LoadingState label="Memuat struk digital..." />
+      </main>
     );
   }
 
@@ -84,8 +86,8 @@ export default function PublicReceiptPage() {
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
         <div className="max-w-sm w-full bg-white rounded-2xl p-6 text-center shadow-sm border border-slate-200 space-y-3">
           <AlertCircle className="size-12 text-rose-500 mx-auto" />
-          <h2 className="text-base font-bold text-slate-800">Struk Tidak Tersedia</h2>
-          <p className="text-xs text-slate-500">{errorMessage}</p>
+          <h1 className="text-lg font-semibold text-brand-ink-dark">Struk tidak tersedia</h1>
+          <ErrorState message={errorMessage} onRetry={loadReceipt} />
           <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-100">
             NusaKasir POS · Keamanan &amp; Privasi Transaksi
           </p>
@@ -96,18 +98,19 @@ export default function PublicReceiptPage() {
 
   const { order } = receipt;
   const orderDate = new Date(order.createdAt);
+  const isCancelled = order.status === "CANCELLED";
 
   return (
-    <div className="min-h-screen bg-slate-100 py-8 px-4 flex flex-col items-center justify-center font-sans">
+    <main className="min-h-dvh bg-brand-background py-8 px-4 flex flex-col items-center justify-center font-sans">
       {/* Paper-receipt Card */}
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
         {/* Top Header */}
         <div className="p-6 text-center border-b border-dashed border-slate-200 space-y-2">
-          <div className="size-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-            <CheckCircle2 size={24} />
+          <div className={`size-12 rounded-full flex items-center justify-center mx-auto ${isCancelled ? "bg-danger-soft text-danger-dark" : "bg-success-soft text-success"}`}>
+            {isCancelled ? <XCircle size={24} aria-hidden="true" /> : <CheckCircle2 size={24} aria-hidden="true" />}
           </div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-            Pembayaran Berhasil
+          <span className={`text-xs font-medium px-2 py-1 rounded-full ${isCancelled ? "bg-danger-soft text-danger-dark" : "bg-success-soft text-success"}`}>
+            {isCancelled ? "Transaksi dibatalkan" : "Transaksi tercatat"}
           </span>
           <h1 className="text-lg font-extrabold text-slate-800 tracking-tight pt-1">
             {order.tenant?.nama_bisnis || "Outlet NusaKasir"}
@@ -141,13 +144,17 @@ export default function PublicReceiptPage() {
               {orderDate.toLocaleTimeString("id-ID", {
                 hour: "2-digit",
                 minute: "2-digit",
+                timeZoneName: "short",
               })}{" "}
-              WIB
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">Channel / Layanan:</span>
-            <span className="font-semibold text-slate-800">{order.channel || "DINE_IN"}</span>
+            <span className="text-brand-ink-muted">Channel:</span>
+            <span className="font-semibold text-brand-ink-dark">{!order.channel || order.channel === "DIRECT" ? "Langsung" : order.channel}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-brand-ink-muted">Layanan:</span>
+            <span>{order.tipe === "DINE_IN" ? "Makan di tempat" : "Bawa pulang"}</span>
           </div>
         </div>
 
@@ -177,12 +184,14 @@ export default function PublicReceiptPage() {
 
         {/* Total Summary */}
         <div className="p-5 bg-slate-50/50 space-y-2">
-          <div className="flex justify-between text-xs text-slate-500">
+          {order.subtotal !== undefined && <div className="flex justify-between text-sm text-brand-ink-muted">
             <span>Subtotal:</span>
             <span className="tabular-nums font-medium">
-              {formatRupiah(order.total)}
+              {formatRupiah(order.subtotal)}
             </span>
-          </div>
+          </div>}
+          {!!order.diskon && <div className="flex justify-between text-sm text-brand-ink-muted"><span>Diskon:</span><span className="tabular-nums">-{formatRupiah(order.diskon)}</span></div>}
+          {order.pajak !== undefined && <div className="flex justify-between text-sm text-brand-ink-muted"><span>Pajak:</span><span className="tabular-nums">{formatRupiah(order.pajak)}</span></div>}
           <div className="flex justify-between items-center text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-200">
             <span>Total Pembayaran:</span>
             <span className="text-base text-emerald-700 tabular-nums">
@@ -208,6 +217,6 @@ export default function PublicReceiptPage() {
         Ditenagai oleh{" "}
         <span className="font-semibold text-slate-600">NusaKasir</span> POS &amp; Inventory UMKM
       </div>
-    </div>
+    </main>
   );
 }

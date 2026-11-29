@@ -5,7 +5,10 @@ import { Plus, Trash2, Truck, X } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface Supplier {
   id: string;
@@ -16,6 +19,7 @@ interface Supplier {
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // States Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -27,10 +31,13 @@ export default function SuppliersPage() {
   }, []);
 
   const fetchSuppliers = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const response = await api.get("/suppliers");
       setSuppliers(response.data);
     } catch {
+      setLoadError("Kontak supplier gagal dimuat.");
       toast.error("Gagal mengambil data supplier");
     } finally {
       setIsLoading(false);
@@ -54,7 +61,6 @@ export default function SuppliersPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Yakin ingin menghapus supplier ini?")) return;
     try {
       await api.delete(`/suppliers/${id}`);
       toast.success("Supplier berhasil dihapus");
@@ -65,9 +71,9 @@ export default function SuppliersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace max-w-5xl font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Data Supplier
@@ -89,10 +95,8 @@ export default function SuppliersPage() {
 
       {/* Tabel Data Supplier */}
       <div className="overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-xs">
-        {isLoading ? (
-          <div className="flex h-48 items-center justify-center text-xs text-brand-ink-muted">
-            Memuat data supplier…
-          </div>
+        {loadError ? <ErrorState message={loadError} onRetry={fetchSuppliers} /> : isLoading ? (
+          <LoadingState label="Memuat supplier..." />
         ) : suppliers.length === 0 ? (
           <div className="flex h-56 flex-col items-center justify-center p-6 text-center text-xs text-brand-ink-muted">
             <Truck size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -101,7 +105,8 @@ export default function SuppliersPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="data-table">
+              <caption className="sr-only">Kontak supplier bahan baku</caption>
               <thead>
                 <tr className="border-b border-brand-line bg-brand-surface-alt text-brand-ink-dark font-semibold">
                   <th className="px-5 py-3">Nama Pemasok</th>
@@ -122,14 +127,17 @@ export default function SuppliersPage() {
                       {item.kontak || "-"}
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <button
+                      <ConfirmAction
                         type="button"
-                        onClick={() => handleDelete(item.id)}
+                        onConfirm={() => handleDelete(item.id)}
+                        confirmTitle="Hapus supplier?"
+                        description={`Supplier ${item.nama} akan dihapus dari daftar supplier outlet.`}
+                        confirmLabel="Hapus supplier"
                         className="inline-flex size-8 items-center justify-center rounded-lg text-danger hover:bg-danger-soft transition-colors"
                         aria-label={`Hapus supplier ${item.nama}`}
                       >
                         <Trash2 size={15} aria-hidden="true" />
-                      </button>
+                      </ConfirmAction>
                     </td>
                   </tr>
                 ))}
@@ -141,7 +149,7 @@ export default function SuppliersPage() {
 
       {/* Modal Tambah Supplier */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Tambah supplier" onClose={() => setIsModalOpen(false)}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface p-5 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-brand-ink-dark">Tambah Supplier Baru</h3>
@@ -208,7 +216,7 @@ export default function SuppliersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

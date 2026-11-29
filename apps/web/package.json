@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:cov": "echo No test for web"
+    "test": "node --test",
+    "test:cov": "node --experimental-test-coverage --test"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

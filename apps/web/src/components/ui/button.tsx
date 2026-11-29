@@ -5,20 +5,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent font-medium whitespace-nowrap transition-colors duration-150 ease-standard outline-none select-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-2 aria-invalid:ring-danger/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent font-medium whitespace-nowrap transition-colors duration-150 ease-standard outline-none select-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-2 aria-invalid:ring-danger/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-brand-primary text-white hover:bg-brand-primary-dark shadow-sm",
+          "bg-brand-primary text-white enabled:hover:bg-brand-primary-dark",
         outline:
-          "border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt hover:text-brand-ink-dark shadow-sm",
+          "border-brand-line-strong bg-brand-surface text-brand-ink-dark enabled:hover:bg-brand-surface-alt",
         secondary:
           "bg-brand-surface-alt text-brand-ink-dark hover:bg-brand-line hover:text-brand-ink-dark",
         ghost:
           "text-brand-ink hover:bg-brand-surface-alt hover:text-brand-ink-dark",
         destructive:
-          "bg-danger text-white hover:bg-danger-dark shadow-sm focus-visible:ring-danger",
+          "bg-danger text-white enabled:hover:bg-danger-dark focus-visible:ring-danger",
         link: "text-brand-primary underline-offset-4 hover:underline p-0 h-auto",
       },
       size: {

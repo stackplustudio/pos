@@ -18,7 +18,11 @@ import {
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface Ingredient {
   id: string;
@@ -37,9 +41,21 @@ interface StockMovement {
   tanggal: string;
 }
 
+interface StockEstimate {
+  ingredientId: string;
+  hasEnoughData: boolean;
+  estimatedDaysRemaining: number | null;
+  displayStatus: string;
+}
+
 export default function InventoryPage() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [search, setSearch] = useState("");
+  const [stockFilter, setStockFilter] = useState("all");
+  const [estimates, setEstimates] = useState<StockEstimate[]>([]);
+  const [estimateStatus, setEstimateStatus] = useState("Memuat estimasi...");
 
   // States untuk Modal Tambah/Edit Bahan
   const [isIngredientModalOpen, setIsIngredientModalOpen] = useState(false);
@@ -75,13 +91,20 @@ export default function InventoryPage() {
 
   useEffect(() => {
     fetchIngredients();
+    api.get("/inventory/stock-depletion-estimate").then((res) => {
+      setEstimates(res.data);
+      setEstimateStatus("Data belum cukup");
+    }).catch(() => setEstimateStatus("Estimasi tidak tersedia"));
   }, []);
 
   const fetchIngredients = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const response = await api.get("/ingredients");
       setIngredients(response.data);
     } catch {
+      setLoadError("Daftar bahan baku gagal dimuat. Periksa koneksi lalu coba lagi.");
       toast.error("Gagal mengambil data inventory");
     } finally {
       setIsLoading(false);
@@ -145,8 +168,7 @@ export default function InventoryPage() {
     }
   };
 
-  const handleDeleteIngredient = async (id: string, nama: string) => {
-    if (!confirm(`Hapus bahan baku "${nama}"? Seluruh resep menu terkait juga akan terhapus.`)) return;
+  const handleDeleteIngredient = async (id: string) => {
 
     try {
       await api.delete(`/ingredients/${id}`);
@@ -252,10 +274,12 @@ export default function InventoryPage() {
     }).format(new Date(dateString));
   };
 
+  const visibleIngredients = ingredients.filter((item) => item.nama.toLowerCase().includes(search.toLowerCase()) && (stockFilter === "all" || (stockFilter === "low" ? Number(item.stok_saat_ini) <= Number(item.stok_minimum) : Number(item.stok_saat_ini) > Number(item.stok_minimum))));
+
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Inventory Bahan Baku
@@ -275,12 +299,28 @@ export default function InventoryPage() {
         </Button>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-brand-line pb-4 text-sm">
+        <p className="text-brand-ink-muted"><strong className="font-semibold text-brand-ink-dark">{ingredients.length}</strong> bahan terdaftar · <strong className="font-semibold text-warning">{ingredients.filter((item) => Number(item.stok_saat_ini) <= Number(item.stok_minimum)).length}</strong> perlu restock</p>
+        <div className="flex flex-wrap gap-4">
+          <Link href="/dashboard/purchase-list" className="inline-flex min-h-11 items-center font-medium text-brand-primary hover:underline">Susun daftar belanja</Link>
+          <Link href="/dashboard/inventory/opname" className="inline-flex min-h-11 items-center font-medium text-brand-primary hover:underline">Opname dari HP</Link>
+        </div>
+      </div>
+      <div className="workspace-toolbar">
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <label htmlFor="ingredient-search" className="mb-1.5 block text-sm font-medium">Cari bahan</label>
+          <Input id="ingredient-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nama bahan baku" />
+        </div>
+        <div>
+          <label htmlFor="stock-filter" className="mb-1.5 block text-sm font-medium">Kondisi stok</label>
+          <select id="stock-filter" className="h-10 rounded-md border border-brand-line-strong bg-brand-surface px-3 text-sm" value={stockFilter} onChange={(event) => setStockFilter(event.target.value)}><option value="all">Semua bahan</option><option value="low">Perlu restock</option><option value="available">Stok aman</option></select>
+        </div>
+      </div>
+
       {/* Tabel Data Inventory */}
       <div className="overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-xs">
-        {isLoading ? (
-          <div className="flex h-48 items-center justify-center text-xs text-brand-ink-muted">
-            Memuat data inventory…
-          </div>
+        {loadError ? <ErrorState message={loadError} onRetry={fetchIngredients} /> : isLoading ? (
+          <LoadingState label="Memuat bahan baku..." />
         ) : ingredients.length === 0 ? (
           <div className="flex h-56 flex-col items-center justify-center p-6 text-center text-xs text-brand-ink-muted">
             <PackageSearch size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -289,19 +329,22 @@ export default function InventoryPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="data-table">
+              <caption className="sr-only">Stok bahan baku dan estimasi sisa hari</caption>
               <thead>
                 <tr className="border-b border-brand-line bg-brand-surface-alt text-brand-ink-dark font-semibold">
                   <th className="px-5 py-3">Nama Bahan</th>
                   <th className="px-5 py-3">Stok Saat Ini</th>
                   <th className="px-5 py-3">Stok Minimum</th>
                   <th className="px-5 py-3">Harga Beli Terakhir</th>
+                  <th className="px-5 py-3">Estimasi sisa stok</th>
                   <th className="px-5 py-3 text-right">Aksi &amp; Log</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-line">
-                {ingredients.map((item) => {
-                  const isLow = item.stok_saat_ini <= item.stok_minimum;
+                {visibleIngredients.length === 0 && <tr><td colSpan={6} className="text-center text-brand-ink-muted">Tidak ada bahan yang cocok. <button type="button" className="ml-2 text-brand-primary underline" onClick={() => { setSearch(""); setStockFilter("all"); }}>Reset filter</button></td></tr>}
+                {visibleIngredients.map((item) => {
+                  const isLow = Number(item.stok_saat_ini) <= Number(item.stok_minimum);
                   return (
                     <tr
                       key={item.id}
@@ -329,6 +372,14 @@ export default function InventoryPage() {
                       </td>
                       <td className="px-5 py-3.5 text-brand-ink-dark tabular-nums font-medium">
                         {formatRupiah(item.harga_beli_terakhir)}
+                      </td>
+                      <td className="text-brand-ink-muted">
+                        {(() => {
+                          const estimate = estimates.find((entry) => entry.ingredientId === item.id);
+                          return estimate?.hasEnoughData && estimate.estimatedDaysRemaining !== null
+                            ? `Cukup ± ${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(estimate.estimatedDaysRemaining)} hari`
+                            : estimate?.displayStatus || estimateStatus;
+                        })()}
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -376,14 +427,17 @@ export default function InventoryPage() {
                           </button>
 
                           {/* Tombol Hapus */}
-                          <button
+                          <ConfirmAction
                             type="button"
-                            onClick={() => handleDeleteIngredient(item.id, item.nama)}
+                            onConfirm={() => handleDeleteIngredient(item.id)}
+                            confirmTitle="Hapus bahan baku?"
+                            description={`Bahan ${item.nama} dan seluruh resep menu yang terkait akan dihapus. Tindakan ini tidak dapat dibatalkan.`}
+                            confirmLabel="Hapus bahan baku"
                             className="inline-flex size-7 items-center justify-center rounded-md text-brand-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus-visible:ring-2 focus-visible:ring-danger"
                             aria-label={`Hapus bahan ${item.nama}`}
                           >
                             <Trash2 size={14} aria-hidden="true" />
-                          </button>
+                          </ConfirmAction>
                         </div>
                       </td>
                     </tr>
@@ -397,7 +451,7 @@ export default function InventoryPage() {
 
       {/* Modal Tambah / Edit Bahan Baku */}
       {isIngredientModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title={isEditingIngredient ? "Ubah bahan baku" : "Tambah bahan baku"} onClose={() => setIsIngredientModalOpen(false)}>
           <div className="w-full max-w-md rounded-xl border border-brand-line bg-brand-surface shadow-md overflow-hidden">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -508,12 +562,12 @@ export default function InventoryPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Restock Stok Masuk */}
       {isRestockModalOpen && selectedIngredient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Stok masuk" onClose={() => setIsRestockModalOpen(false)}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface shadow-md overflow-hidden">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -588,12 +642,12 @@ export default function InventoryPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Stok Opname (FR-INV-05) */}
       {isOpnameModalOpen && opnameIngredient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Stok opname fisik" onClose={() => setIsOpnameModalOpen(false)}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface shadow-md overflow-hidden">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -691,12 +745,12 @@ export default function InventoryPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Kartu Stok (FR-INV-06) */}
       {isHistoryModalOpen && historyIngredient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Kartu stok" onClose={() => setIsHistoryModalOpen(false)}>
           <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-md">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -797,7 +851,7 @@ export default function InventoryPage() {
               )}
             </div>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

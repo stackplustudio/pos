@@ -61,13 +61,13 @@ function CallbackContent() {
   }, [searchParams, router]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 font-sans">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 font-sans" aria-busy="true">
       <span className="flex size-12 items-center justify-center rounded-xl bg-brand-primary text-white shadow-sm">
         <Store size={24} strokeWidth={2} aria-hidden="true" />
       </span>
 
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="text-sm font-semibold text-brand-ink-dark">Memproses login Google…</p>
+        <h1 className="text-lg font-semibold text-brand-ink-dark">Memproses login Google…</h1>
         <p className="text-xs text-brand-ink-muted">Mohon tunggu, Anda akan segera diarahkan.</p>
       </div>
 
@@ -76,7 +76,7 @@ function CallbackContent() {
         aria-label="Memuat"
         className="mt-2 inline-block size-5 motion-safe:animate-spin rounded-full border-2 border-brand-line border-t-brand-primary"
       />
-    </div>
+    </main>
   );
 }
 

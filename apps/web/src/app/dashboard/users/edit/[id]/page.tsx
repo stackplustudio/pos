@@ -71,7 +71,7 @@ export default function EditUserPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl font-sans text-brand-ink">
+    <div className="workspace max-w-2xl font-sans text-brand-ink">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
@@ -164,6 +164,11 @@ export default function EditUserPage() {
             >
               <option value="USER">User Reguler</option>
               <option value="ADMIN">Administrator</option>
+              <option value="KASIR">Kasir</option>
+              <option value="MANAGER">Manager outlet</option>
+              <option value="STAFF_DAPUR">Staf dapur</option>
+              <option value="DAPUR">Dapur</option>
+              {!["USER", "ADMIN", "KASIR", "MANAGER", "STAFF_DAPUR", "DAPUR"].includes(formData.role) && <option value={formData.role}>{formData.role}</option>}
             </select>
           </div>
 

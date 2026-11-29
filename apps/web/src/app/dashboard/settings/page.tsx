@@ -10,12 +10,12 @@ import {
   Percent,
   Printer,
   FileText,
-  Sliders,
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 export default function SettingsPage() {
   const [formData, setFormData] = useState({
@@ -27,6 +27,7 @@ export default function SettingsPage() {
     footer_struk: "Terima kasih atas kunjungan Anda!",
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -34,6 +35,8 @@ export default function SettingsPage() {
   }, []);
 
   const fetchProfile = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/settings");
       setFormData({
@@ -45,6 +48,7 @@ export default function SettingsPage() {
         footer_struk: res.data.footer_struk || "Terima kasih atas kunjungan Anda!",
       });
     } catch {
+      setLoadError("Pengaturan outlet gagal dimuat. Coba lagi sebelum mengubah konfigurasi.");
       toast.error("Gagal memuat pengaturan toko");
     } finally {
       setIsLoading(false);
@@ -73,22 +77,22 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-56 items-center justify-center font-sans text-xs text-brand-ink-muted">
-        Memuat data pengaturan outlet…
-      </div>
+      <LoadingState label="Memuat pengaturan outlet..." />
     );
   }
 
+  if (loadError) return <ErrorState message={loadError} onRetry={fetchProfile} />;
+
   return (
-    <div className="mx-auto max-w-4xl font-sans text-brand-ink">
-      <div className="mb-6">
+    <div className="workspace max-w-5xl font-sans text-brand-ink">
+      <div className="workspace-header"><div>
         <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
           Pengaturan Outlet & Struk Kasir
         </h1>
         <p className="mt-1 text-sm text-brand-ink-muted">
           Perbarui identitas bisnis, kontak WhatsApp, tarif pajak, dan konfigurasi printer struk POS.
         </p>
-      </div>
+      </div></div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Form Pengaturan Kiri (2 Kolom) */}

@@ -10,11 +10,13 @@ import {
   Search,
   Package,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface Ingredient {
   id: string;
@@ -46,6 +48,8 @@ export default function StockOpnamePage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [syncStatus, setSyncStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmResult, setConfirmResult] = useState<ConfirmResult | null>(null);
 
@@ -65,12 +69,39 @@ export default function StockOpnamePage() {
     fetchIngredients();
   }, []);
 
+  useEffect(() => {
+    const syncDraft = async () => {
+      if (!navigator.onLine) { setSyncStatus("Offline. Hitungan tetap tersimpan di perangkat ini."); return; }
+      const saved = localStorage.getItem("active_opname_session");
+      if (!saved) return;
+      try {
+        const draft: { id: string; counts: Record<string, number> } = JSON.parse(saved);
+        setSyncStatus("Menyinkronkan draft...");
+        await api.post(`/inventory/stock-opname/sessions/${draft.id}/items`, {
+          items: Object.entries(draft.counts).map(([ingredientId, physicalQty]) => ({ ingredientId, physicalQty })),
+        });
+        setSyncStatus("Draft berhasil disinkronkan ke server.");
+      } catch {
+        setSyncStatus("Draft tersimpan di perangkat. Sinkronisasi belum berhasil, gunakan Simpan Draft untuk mencoba lagi.");
+      }
+    };
+    const markOffline = () => setSyncStatus("Offline. Hitungan tetap tersimpan di perangkat ini.");
+    window.addEventListener("online", syncDraft);
+    window.addEventListener("offline", markOffline);
+    return () => {
+      window.removeEventListener("online", syncDraft);
+      window.removeEventListener("offline", markOffline);
+    };
+  }, []);
+
   const fetchIngredients = async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/ingredients");
       setIngredients(res.data || []);
     } catch {
+      setLoadError("Daftar bahan untuk opname gagal dimuat.");
       toast.error("Gagal memuat daftar bahan");
     } finally {
       setIsLoading(false);
@@ -110,6 +141,7 @@ export default function StockOpnamePage() {
   const handleCountChange = (ingredientId: string, val: number) => {
     const nextCounts = { ...counts, [ingredientId]: Math.max(0, val) };
     setCounts(nextCounts);
+    setSyncStatus("Perubahan tersimpan di perangkat ini.");
     if (activeSessionId) {
       localStorage.setItem(
         "active_opname_session",
@@ -136,6 +168,7 @@ export default function StockOpnamePage() {
       });
 
       toast.success("Draft hitungan opname tersimpan ke server");
+      setSyncStatus("Draft tersimpan di server.");
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       toast.error(error?.response?.data?.message || "Gagal menyimpan draft opname");
@@ -146,14 +179,6 @@ export default function StockOpnamePage() {
 
   const handleConfirmOpname = async () => {
     if (!activeSessionId) return;
-
-    if (
-      !window.confirm(
-        "Apakah Anda yakin ingin menyelesaikan sesi stok opname ini? Stok aktual akan disesuaikan dengan hitungan fisik Anda."
-      )
-    ) {
-      return;
-    }
 
     setIsSubmitting(true);
     try {
@@ -189,8 +214,11 @@ export default function StockOpnamePage() {
   );
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="workspace space-y-6 pb-12">
+      {loadError && <ErrorState message={loadError} onRetry={fetchIngredients} />}
+      {isLoading && <LoadingState label="Memuat bahan untuk opname..." />}
+      {syncStatus && <p role="status" className="rounded-lg border border-brand-line bg-brand-surface-alt p-4 text-sm text-brand-ink">{syncStatus}</p>}
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <ClipboardCheck className="w-7 h-7 text-indigo-600" />
@@ -204,7 +232,7 @@ export default function StockOpnamePage() {
         {!activeSessionId && (
           <Button
             onClick={handleStartSession}
-            disabled={isSubmitting || isLoading}
+            disabled={isSubmitting || isLoading || !!loadError || ingredients.length === 0}
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
           >
             <Play className="w-4 h-4 mr-2" />
@@ -244,8 +272,8 @@ export default function StockOpnamePage() {
                   Sempurna! Tidak ada selisih antara hitungan fisik dengan sistem.
                 </p>
               ) : (
-                <div className="border border-neutral-200 rounded-lg overflow-hidden bg-white">
-                  <table className="w-full text-sm">
+                <div className="border border-brand-line rounded-lg overflow-x-auto bg-brand-surface">
+                  <table className="data-table">
                     <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left">
                       <tr>
                         <th className="p-3">Nama Bahan</th>
@@ -289,7 +317,7 @@ export default function StockOpnamePage() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <ClipboardCheck className="size-5 shrink-0 text-brand-primary" aria-hidden="true" />
                   <CardTitle className="text-indigo-900 text-base font-semibold">
                     Sesi Opname Aktif (ID: #{activeSessionId.slice(-6)})
                   </CardTitle>
@@ -299,7 +327,7 @@ export default function StockOpnamePage() {
                   Draft otomatis disimpan di penyimpanan lokal browser ini.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -310,15 +338,18 @@ export default function StockOpnamePage() {
                   <Save className="w-4 h-4 mr-1.5" />
                   Simpan Draft
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={handleConfirmOpname}
-                  disabled={isSubmitting}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                <ConfirmAction
+                  onConfirm={handleConfirmOpname}
+                  confirmTitle="Selesaikan stok opname?"
+                  description="Stok sistem akan disesuaikan dengan hitungan fisik yang Anda isi. Pastikan jumlah sudah benar, termasuk bahan yang dipakai selama sesi berjalan."
+                  confirmLabel="Selesaikan dan rekonsiliasi"
+                  confirmVariant="primary"
+                  disabled={isSubmitting || isLoading || !!loadError}
+                  className={buttonVariants({ size: "sm" })}
                 >
                   <CheckCircle2 className="w-4 h-4 mr-1.5" />
                   Selesai & Rekonsiliasi
-                </Button>
+                </ConfirmAction>
               </div>
             </div>
           </CardHeader>
@@ -326,6 +357,7 @@ export default function StockOpnamePage() {
             <div className="relative">
               <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
               <Input
+                aria-label="Cari bahan untuk dihitung"
                 placeholder="Cari bahan baku untuk dihitung..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -334,6 +366,9 @@ export default function StockOpnamePage() {
             </div>
 
             <div className="space-y-3">
+              {!isLoading && !loadError && filteredIngredients.length === 0 && (
+                <p className="rounded-lg border border-brand-line p-4 text-sm text-brand-ink-muted">Tidak ada bahan yang cocok. Ubah pencarian untuk melanjutkan hitungan.</p>
+              )}
               {filteredIngredients.map((ing) => {
                 const sysQty = Number(ing.stok_saat_ini);
                 const physQty = counts[ing.id] ?? sysQty;
@@ -345,7 +380,7 @@ export default function StockOpnamePage() {
                     className="p-3 sm:p-4 rounded-xl border border-neutral-200 bg-white hover:border-neutral-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
-                      <h4 className="font-semibold text-neutral-900">{ing.nama}</h4>
+                      <h3 className="font-semibold text-brand-ink-dark">{ing.nama}</h3>
                       <p className="text-xs text-neutral-500">
                         Stok di Sistem:{" "}
                         <span className="font-mono font-medium text-neutral-700">
@@ -356,11 +391,14 @@ export default function StockOpnamePage() {
 
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-neutral-500 font-medium hidden sm:inline">
+                        <label htmlFor={`physical-${ing.id}`} className="text-sm text-brand-ink-muted font-medium">
                           Fisik ({ing.satuan}):
-                        </span>
+                        </label>
                         <Input
+                          id={`physical-${ing.id}`}
+                          aria-label={`Stok fisik ${ing.nama} dalam ${ing.satuan}`}
                           type="number"
+                          min="0"
                           step="any"
                           value={physQty}
                           onChange={(e) =>
@@ -408,7 +446,7 @@ export default function StockOpnamePage() {
             </div>
             <Button
               onClick={handleStartSession}
-              disabled={isSubmitting || isLoading}
+              disabled={isSubmitting || isLoading || !!loadError || ingredients.length === 0}
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
             >
               <Play className="w-4 h-4 mr-2" />

@@ -5,7 +5,10 @@ import { Plus, CheckCircle2, XCircle, ShoppingBag, X, Check, Trash2 } from "luci
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface Supplier {
   id: string;
@@ -39,6 +42,8 @@ export default function PurchaseOrdersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState("");
@@ -50,6 +55,8 @@ export default function PurchaseOrdersPage() {
   }, []);
 
   const fetchData = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const [resPo, resSup, resIng] = await Promise.all([
         api.get("/purchase-orders"),
@@ -60,6 +67,7 @@ export default function PurchaseOrdersPage() {
       setSuppliers(resSup.data);
       setIngredients(resIng.data);
     } catch {
+      setLoadError("Purchase order atau data pemasok gagal dimuat.");
       toast.error("Gagal memuat data purchase order");
     } finally {
       setIsLoading(false);
@@ -80,6 +88,7 @@ export default function PurchaseOrdersPage() {
       toast.error("Pemasok dan minimal satu item wajib diisi");
       return;
     }
+    setIsSubmitting(true);
 
     try {
       await api.post("/purchase-orders", { supplierId: selectedSupplier, catatan, items });
@@ -91,11 +100,12 @@ export default function PurchaseOrdersPage() {
       fetchData();
     } catch {
       toast.error("Gagal membuat purchase order");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const updateStatus = async (id: string, status: string) => {
-    if (!confirm(`Yakin mengubah status PO menjadi ${status}? (Jika SELESAI, stok otomatis bertambah)`)) return;
     try {
       await api.patch(`/purchase-orders/${id}/status`, { status });
       toast.success(`Status PO diperbarui: ${status}`);
@@ -113,9 +123,9 @@ export default function PurchaseOrdersPage() {
     }).format(num);
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Purchase Order
@@ -136,10 +146,8 @@ export default function PurchaseOrdersPage() {
       </div>
 
       {/* Daftar Purchase Order */}
-      {isLoading ? (
-        <div className="flex h-56 items-center justify-center text-xs text-brand-ink-muted">
-          Memuat data purchase order…
-        </div>
+      {loadError ? <ErrorState message={loadError} onRetry={fetchData} /> : isLoading ? (
+        <LoadingState label="Memuat purchase order..." />
       ) : pos.length === 0 ? (
         <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-6 text-center text-xs text-brand-ink-muted">
           <ShoppingBag size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -187,22 +195,29 @@ export default function PurchaseOrdersPage() {
 
                 {po.status === "PENDING" && (
                   <div className="flex items-center gap-2 self-end sm:self-center">
-                    <button
+                    <ConfirmAction
                       type="button"
-                      onClick={() => updateStatus(po.id, "BATAL")}
+                      onConfirm={() => updateStatus(po.id, "BATAL")}
+                      confirmTitle="Batalkan purchase order?"
+                      description={`PO ${po.nomor_po} akan dibatalkan. Stok bahan tidak akan ditambahkan.`}
+                      confirmLabel="Batalkan PO"
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-danger/30 bg-danger-soft px-3 text-xs font-semibold text-danger-dark transition-colors duration-150 hover:bg-danger/15 focus-visible:ring-2 focus-visible:ring-danger"
                     >
                       <XCircle size={14} aria-hidden="true" />
                       <span>Batal</span>
-                    </button>
-                    <button
+                    </ConfirmAction>
+                    <ConfirmAction
                       type="button"
-                      onClick={() => updateStatus(po.id, "SELESAI")}
+                      onConfirm={() => updateStatus(po.id, "SELESAI")}
+                      confirmTitle="Terima barang dari supplier?"
+                      description={`Penerimaan PO ${po.nomor_po} akan menambah stok bahan sesuai jumlah dalam pesanan.`}
+                      confirmLabel="Terima barang"
+                      confirmVariant="primary"
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-success px-3 text-xs font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-success/90 focus-visible:ring-2 focus-visible:ring-success"
                     >
                       <CheckCircle2 size={14} aria-hidden="true" />
                       <span>Terima Barang</span>
-                    </button>
+                    </ConfirmAction>
                   </div>
                 )}
               </div>
@@ -213,7 +228,7 @@ export default function PurchaseOrdersPage() {
 
       {/* Modal Buat PO */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Buat purchase order" onClose={() => setIsModalOpen(false)}>
           <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-md">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -353,15 +368,17 @@ export default function PurchaseOrdersPage() {
                 </Button>
                 <Button
                   type="submit"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting}
                   className="gap-1.5"
                 >
                   <Check size={16} aria-hidden="true" />
-                  <span>Simpan PO</span>
+                  <span>{isSubmitting ? "Menyimpan..." : "Simpan PO"}</span>
                 </Button>
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

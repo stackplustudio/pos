@@ -19,6 +19,7 @@ import {
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface OrderItem {
   id: string;
@@ -50,6 +51,7 @@ interface KDSOrder {
 export default function KitchenDisplayPage() {
   const [orders, setOrders] = useState<KDSOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<"ACTIVE" | "READY" | "COMPLETED">("ACTIVE");
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -99,6 +101,7 @@ export default function KitchenDisplayPage() {
       const res = await api.get("/orders");
       const fetched: KDSOrder[] = res.data;
       setOrders(fetched);
+      setLoadError("");
 
       // Notifikasi suara jika ada pesanan baru bertambah
       const activeCount = fetched.filter(
@@ -111,6 +114,7 @@ export default function KitchenDisplayPage() {
       }
       prevOrderCountRef.current = activeCount;
     } catch {
+      setLoadError("Antrean dapur belum berhasil diperbarui. Data terakhir tetap ditampilkan.");
       if (isInitial) toast.error("Gagal memuat antrean dapur");
     } finally {
       setIsLoading(false);
@@ -156,9 +160,10 @@ export default function KitchenDisplayPage() {
       : completedOrders;
 
   return (
-    <div className="mx-auto max-w-7xl font-sans text-brand-ink">
+    <div className="workspace kitchen-workspace font-sans text-brand-ink">
+      {loadError && <ErrorState message={loadError} onRetry={() => fetchOrders(false)} className="mb-4" />}
       {/* Top Header KDS */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="flex size-9 items-center justify-center rounded-xl bg-brand-primary-soft text-brand-primary">
@@ -215,10 +220,11 @@ export default function KitchenDisplayPage() {
       </div>
 
       {/* Filter Tabs Antrean */}
-      <div className="mb-6 flex border-b border-brand-line">
+      <div className="workspace-tabs mb-6 flex border-b border-brand-line" aria-label="Filter status pesanan">
         <button
           type="button"
           onClick={() => setActiveTab("ACTIVE")}
+          aria-pressed={activeTab === "ACTIVE"}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
             activeTab === "ACTIVE"
               ? "border-brand-primary text-brand-primary"
@@ -241,6 +247,7 @@ export default function KitchenDisplayPage() {
         <button
           type="button"
           onClick={() => setActiveTab("READY")}
+          aria-pressed={activeTab === "READY"}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
             activeTab === "READY"
               ? "border-brand-primary text-brand-primary"
@@ -263,6 +270,7 @@ export default function KitchenDisplayPage() {
         <button
           type="button"
           onClick={() => setActiveTab("COMPLETED")}
+          aria-pressed={activeTab === "COMPLETED"}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
             activeTab === "COMPLETED"
               ? "border-brand-primary text-brand-primary"
@@ -285,9 +293,7 @@ export default function KitchenDisplayPage() {
 
       {/* Grid Tiket Pesanan Dapur */}
       {isLoading ? (
-        <div className="flex h-56 items-center justify-center text-xs text-brand-ink-muted">
-          Memuat antrean tiket dapur…
-        </div>
+        <LoadingState label="Memuat antrean dapur..." />
       ) : displayedOrders.length === 0 ? (
         <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-8 text-center text-brand-ink-muted">
           <ChefHat size={36} className="mb-2 text-brand-line-strong" aria-hidden="true" />

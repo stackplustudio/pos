@@ -6,6 +6,8 @@ import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface Discount {
   id: string;
@@ -18,6 +20,8 @@ interface Discount {
 export default function DiscountsPage() {
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     nama: "",
@@ -30,10 +34,13 @@ export default function DiscountsPage() {
   }, []);
 
   const fetchDiscounts = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/discounts");
       setDiscounts(res.data);
     } catch {
+      setLoadError("Daftar promo gagal dimuat.");
       toast.error("Gagal memuat data diskon");
     } finally {
       setIsLoading(false);
@@ -42,6 +49,7 @@ export default function DiscountsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
     try {
       await api.post("/discounts", {
         ...formData,
@@ -53,6 +61,8 @@ export default function DiscountsPage() {
       fetchDiscounts();
     } catch {
       toast.error("Gagal membuat promo");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -75,9 +85,9 @@ export default function DiscountsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Promo &amp; Diskon
@@ -98,10 +108,8 @@ export default function DiscountsPage() {
       </div>
 
       {/* Grid Promo Cards */}
-      {isLoading ? (
-        <div className="flex h-56 items-center justify-center text-xs text-brand-ink-muted">
-          Memuat data promo…
-        </div>
+      {loadError ? <ErrorState message={loadError} onRetry={fetchDiscounts} /> : isLoading ? (
+        <LoadingState label="Memuat promo..." />
       ) : discounts.length === 0 ? (
         <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-6 text-center text-xs text-brand-ink-muted">
           <Tag size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -150,7 +158,7 @@ export default function DiscountsPage() {
 
       {/* Modal Buat Promo */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Buat promo" onClose={() => setIsModalOpen(false)}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface p-5 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-brand-ink-dark">Buat Promo Baru</h3>
@@ -230,11 +238,11 @@ export default function DiscountsPage() {
                 >
                   Batal
                 </Button>
-                <Button type="submit">Simpan Promo</Button>
+                <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>{isSubmitting ? "Menyimpan..." : "Simpan Promo"}</Button>
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

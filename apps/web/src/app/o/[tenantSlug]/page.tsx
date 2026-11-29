@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import {
   UtensilsCrossed,
   Store,
-  Clock,
-  Sparkles,
   QrCode,
   Coffee,
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import axios from "axios";
+import { api } from "@/lib/axios";
+import { ErrorState } from "@/components/ui/state-views";
 
 interface MenuItem {
   id: string;
@@ -20,6 +19,7 @@ interface MenuItem {
   deskripsi?: string;
   harga_jual: number;
   foto?: string;
+  kategori?: string;
   category?: {
     id: string;
     nama_kategori: string;
@@ -45,17 +45,18 @@ export default function PublicMenuCatalogPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
 
-  useEffect(() => {
+  const loadCatalog = useCallback(() => {
     if (!tenantSlug) return;
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-    axios
-      .get(`${apiUrl}/o/${tenantSlug}`)
+    setIsLoading(true);
+    setErrorMsg("");
+    api
+      .get(`/o/${tenantSlug}`)
       .then((res) => {
         if (res.data) {
-          setTenant(res.data.tenant);
+          setTenant({ ...res.data.tenant, nama_bisnis: res.data.tenant.nama_bisnis ?? res.data.tenant.nama, pajak_persen: res.data.tenant.pajak_persen ?? res.data.tenant.pajakPersen });
           const rawMenus = (res.data.menus || []).map((m: MenuItem) => ({
             ...m,
+            category: m.category ?? (m.kategori ? { id: m.kategori, nama_kategori: m.kategori } : undefined),
             isAvailable: m.isAvailable !== false,
           }));
           setMenus(rawMenus);
@@ -68,16 +69,15 @@ export default function PublicMenuCatalogPage() {
           setCategories(Array.from(catSet));
         }
       })
-      .catch((err) => {
-        setErrorMsg(
-          err.response?.data?.message ||
-            "Katalog menu publik tidak ditemukan atau outlet belum aktif.",
-        );
+      .catch(() => {
+        setErrorMsg("Katalog gagal dimuat. Coba lagi atau minta bantuan staf outlet untuk memeriksa tautan menu.");
       })
       .finally(() => {
         setIsLoading(false);
       });
   }, [tenantSlug]);
+
+  useEffect(() => { loadCatalog(); }, [loadCatalog]);
 
   const formatRp = (num: number) =>
     new Intl.NumberFormat("id-ID", {
@@ -109,9 +109,7 @@ export default function PublicMenuCatalogPage() {
           <Store size={28} />
         </div>
         <h1 className="text-xl font-bold text-brand-ink-dark">Outlet Tidak Ditemukan</h1>
-        <p className="mt-2 max-w-sm text-xs text-brand-ink-muted leading-relaxed">
-          {errorMsg || "Menu belum tersedia untuk outlet ini."}
-        </p>
+        <ErrorState className="mt-4 max-w-md text-left" message={errorMsg || "Menu belum tersedia untuk outlet ini."} onRetry={loadCatalog} />
       </div>
     );
   }
@@ -130,7 +128,6 @@ export default function PublicMenuCatalogPage() {
                 {tenant.nama_bisnis}
               </h1>
               <span className="inline-flex items-center gap-1 text-[11px] text-brand-ink-muted">
-                <Sparkles size={11} className="text-brand-primary" />
                 <span>Katalog Menu Digital Publik</span>
               </span>
             </div>
@@ -156,7 +153,7 @@ export default function PublicMenuCatalogPage() {
               Ingin memesan langsung dari meja?
             </h2>
             <p className="mt-0.5 text-xs text-brand-ink-muted leading-relaxed">
-              Scan kode QR di meja Anda untuk membuka menu interaktif, memilih varian, dan memesan makanan tanpa antre di kasir.
+              Pindai kode QR di meja untuk memilih menu dan mengirim pesanan ke kasir.
             </p>
           </div>
         </div>
@@ -168,6 +165,7 @@ export default function PublicMenuCatalogPage() {
           <button
             type="button"
             onClick={() => setActiveCategory("ALL")}
+            aria-pressed={activeCategory === "ALL"}
             className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
               activeCategory === "ALL"
                 ? "bg-brand-primary text-white shadow-xs"
@@ -184,6 +182,7 @@ export default function PublicMenuCatalogPage() {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
+                aria-pressed={isSelected}
                 className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   isSelected
                     ? "bg-brand-primary text-white shadow-xs"

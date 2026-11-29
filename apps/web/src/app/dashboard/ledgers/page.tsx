@@ -12,10 +12,13 @@ import {
   Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface CustomerReceivable {
   id: string;
@@ -50,6 +53,7 @@ export default function LedgersPage() {
   const [customers, setCustomers] = useState<CustomerReceivable[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierPayable[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Modal Kasbon State
   const [isKasbonModalOpen, setIsKasbonModalOpen] = useState(false);
@@ -77,6 +81,7 @@ export default function LedgersPage() {
 
   const fetchLedgers = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const [custRes, suppRes] = await Promise.all([
         api.get("/ledgers/customers"),
@@ -85,6 +90,7 @@ export default function LedgersPage() {
       setCustomers(custRes.data || []);
       setSuppliers(suppRes.data || []);
     } catch {
+      setLoadError("Buku kasbon dan hutang gagal dimuat.");
       toast.error("Gagal memuat buku catatan kasbon & hutang");
     } finally {
       setIsLoading(false);
@@ -180,9 +186,6 @@ export default function LedgersPage() {
 
   // Hapus baris kasbon (Owner/Manager only)
   const handleDeleteLedger = async (ledgerId: string) => {
-    if (!window.confirm("Hapus catatan transaksi ini? (Aksi hanya untuk Owner/Manager)")) {
-      return;
-    }
     try {
       await api.delete(`/ledgers/customers/${ledgerId}`);
       toast.success("Catatan kasbon berhasil dihapus");
@@ -194,8 +197,10 @@ export default function LedgersPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="workspace space-y-6 pb-12">
+      {loadError && <ErrorState message={loadError} onRetry={fetchLedgers} />}
+      {isLoading && <LoadingState label="Memuat buku kasbon dan hutang..." />}
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <BookOpen className="w-7 h-7 text-indigo-600" />
@@ -222,9 +227,10 @@ export default function LedgersPage() {
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex border-b border-neutral-200">
+      <div className="workspace-tabs flex border-b border-brand-line">
         <button
           onClick={() => setActiveTab("customers")}
+          aria-pressed={activeTab === "customers"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "customers"
               ? "border-indigo-600 text-indigo-600"
@@ -237,6 +243,7 @@ export default function LedgersPage() {
 
         <button
           onClick={() => setActiveTab("suppliers")}
+          aria-pressed={activeTab === "suppliers"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "suppliers"
               ? "border-indigo-600 text-indigo-600"
@@ -249,7 +256,7 @@ export default function LedgersPage() {
       </div>
 
       {/* TAB 1: KASBON PELANGGAN */}
-      {activeTab === "customers" && (
+      {activeTab === "customers" && !isLoading && !loadError && (
         <div className="space-y-4">
           {customers.length === 0 ? (
             <Card className="text-center py-12">
@@ -315,8 +322,8 @@ export default function LedgersPage() {
                   {c.history.length === 0 ? (
                     <p className="text-xs text-neutral-400 italic">Belum ada riwayat transaksi.</p>
                   ) : (
-                    <div className="border border-neutral-100 rounded-lg overflow-hidden">
-                      <table className="w-full text-xs">
+                    <div className="border border-brand-line rounded-lg overflow-x-auto">
+                      <table className="data-table">
                         <tbody className="divide-y divide-neutral-100">
                           {c.history.map((h) => (
                             <tr key={h.id} className="hover:bg-neutral-50/50">
@@ -344,13 +351,17 @@ export default function LedgersPage() {
                                 Rp {h.amount.toLocaleString("id-ID")}
                               </td>
                               <td className="p-2.5 text-right">
-                                <button
-                                  onClick={() => handleDeleteLedger(h.id)}
+                                <ConfirmAction
+                                  onConfirm={() => handleDeleteLedger(h.id)}
+                                  confirmTitle="Hapus catatan kasbon?"
+                                  description="Catatan transaksi ini akan dihapus. Saldo dan riwayat piutang pelanggan akan berubah."
+                                  confirmLabel="Hapus catatan"
+                                  aria-label="Hapus catatan kasbon"
                                   className="text-neutral-400 hover:text-rose-600 transition-colors p-1"
                                   title="Hapus entri"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                </ConfirmAction>
                               </td>
                             </tr>
                           ))}
@@ -366,7 +377,7 @@ export default function LedgersPage() {
       )}
 
       {/* TAB 2: HUTANG SUPPLIER */}
-      {activeTab === "suppliers" && (
+      {activeTab === "suppliers" && !isLoading && !loadError && (
         <div className="space-y-4">
           <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-900 text-xs">
             <span className="font-semibold">Informasi Akuntansi:</span> Pelunasan hutang supplier dicatat sebagai pengeluaran kas operasional laci/bank dan <strong>tidak memotong laba bersih</strong> kembali (karena HPP sudah diakui saat pesanan selesai).
@@ -431,8 +442,8 @@ export default function LedgersPage() {
                   {s.history.length === 0 ? (
                     <p className="text-xs text-neutral-400 italic">Belum ada mutasi hutang.</p>
                   ) : (
-                    <div className="border border-neutral-100 rounded-lg overflow-hidden">
-                      <table className="w-full text-xs">
+                    <div className="border border-brand-line rounded-lg overflow-x-auto">
+                      <table className="data-table">
                         <tbody className="divide-y divide-neutral-100">
                           {s.history.map((h) => (
                             <tr key={h.id} className="hover:bg-neutral-50/50">
@@ -474,8 +485,8 @@ export default function LedgersPage() {
 
       {/* Modal Catat Kasbon Baru */}
       {isKasbonModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <ModalSurface title="Catat kasbon pelanggan" onClose={() => setIsKasbonModalOpen(false)}>
+          <div className="bg-brand-surface rounded-xl border border-brand-line shadow-lg max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">Catat Kasbon Pelanggan</h3>
             <form onSubmit={handleRecordKasbon} className="space-y-4">
               <div>
@@ -486,6 +497,7 @@ export default function LedgersPage() {
                   required
                   placeholder="Contoh: Pak Budi"
                   value={kasbonForm.customerName}
+                  aria-label="Nama pelanggan kasbon"
                   onChange={(e) =>
                     setKasbonForm({ ...kasbonForm, customerName: e.target.value })
                   }
@@ -500,6 +512,8 @@ export default function LedgersPage() {
                   required
                   placeholder="Contoh: 08123456789"
                   value={kasbonForm.customerPhone}
+                  aria-label="Nomor HP pelanggan kasbon"
+                  inputMode="tel"
                   onChange={(e) =>
                     setKasbonForm({ ...kasbonForm, customerPhone: e.target.value })
                   }
@@ -516,6 +530,7 @@ export default function LedgersPage() {
                   min="1"
                   placeholder="0"
                   value={kasbonForm.amount}
+                  aria-label="Nominal kasbon"
                   onChange={(e) =>
                     setKasbonForm({ ...kasbonForm, amount: e.target.value })
                   }
@@ -537,6 +552,8 @@ export default function LedgersPage() {
                     maxLength={6}
                     placeholder="Masukkan 6-digit PIN"
                     value={kasbonForm.approverPin}
+                    aria-label="PIN persetujuan kasbon"
+                    inputMode="numeric"
                     onChange={(e) =>
                       setKasbonForm({ ...kasbonForm, approverPin: e.target.value })
                     }
@@ -563,13 +580,13 @@ export default function LedgersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Bayar Kasbon */}
       {isPayModalOpen && selectedCustomer && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <ModalSurface title="Bayar kasbon pelanggan" onClose={() => setIsPayModalOpen(false)}>
+          <div className="bg-brand-surface rounded-xl border border-brand-line shadow-lg max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">
               Terima Pembayaran Kasbon
             </h3>
@@ -589,6 +606,7 @@ export default function LedgersPage() {
                   min="1"
                   max={selectedCustomer.totalKasbon}
                   value={payAmount}
+                  aria-label="Nominal pembayaran kasbon"
                   onChange={(e) => setPayAmount(e.target.value)}
                 />
               </div>
@@ -638,13 +656,13 @@ export default function LedgersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Bayar Hutang Supplier */}
       {isSupplierPayModalOpen && selectedSupplier && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <ModalSurface title="Bayar hutang supplier" onClose={() => setIsSupplierPayModalOpen(false)}>
+          <div className="bg-brand-surface rounded-xl border border-brand-line shadow-lg max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">Bayar Hutang Supplier</h3>
             <p className="text-xs text-neutral-500">
               Supplier: <strong className="text-neutral-800">{selectedSupplier.nama}</strong>{" "}
@@ -662,6 +680,7 @@ export default function LedgersPage() {
                   min="1"
                   max={selectedSupplier.totalHutang}
                   value={supplierPayAmount}
+                  aria-label="Nominal pelunasan hutang supplier"
                   onChange={(e) => setSupplierPayAmount(e.target.value)}
                 />
               </div>
@@ -672,6 +691,7 @@ export default function LedgersPage() {
                 </label>
                 <Input
                   value={supplierPayMethod}
+                  aria-label="Metode pembayaran supplier"
                   onChange={(e) => setSupplierPayMethod(e.target.value)}
                   placeholder="Contoh: Transfer BCA / Mandiri / Kas Kecil"
                 />
@@ -695,7 +715,7 @@ export default function LedgersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

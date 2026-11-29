@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import "./tokens.css";
 import "./globals.css";
+import "./base.css";
+import "./workspace.css";
 import { Toaster } from "react-hot-toast";
 
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-inter",
   display: "swap",
 });
 

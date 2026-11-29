@@ -3,7 +3,17 @@
 import { useState, useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
 import Link from "next/link";
-import { Menu, ShoppingCart, ChefHat, ExternalLink, ShieldCheck } from "lucide-react";
+import { Menu, ShoppingCart, ChefHat, ShieldCheck, LayoutGrid } from "lucide-react";
+import { usePathname } from "next/navigation";
+
+const moduleNames: Record<string, string> = {
+  orders: "Transaksi", reports: "Laporan keuangan", expenses: "Pengeluaran", channels: "Channel penjualan",
+  menus: "Menu & resep", categories: "Kategori", templates: "Template bisnis", kds: "Antrean dapur",
+  tables: "Meja & QR", "pre-orders": "Pre-order", inventory: "Inventori", "purchase-list": "Daftar belanja",
+  "purchase-orders": "Purchase order", suppliers: "Supplier", margins: "Margin menu", ledgers: "Kasbon & hutang",
+  loyalty: "Loyalty & promo", discounts: "Diskon", audit: "Audit kasir", users: "Pegawai", settings: "Pengaturan",
+  superadmin: "Administrasi platform",
+};
 
 interface StoredUser {
   name: string;
@@ -17,6 +27,9 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
+  const moduleName = moduleNames[pathname.split("/")[2]] || "Ringkasan outlet";
+
   const [user, setUser] = useState<StoredUser | null>(null);
 
   useEffect(() => {
@@ -25,81 +38,82 @@ export default function DashboardLayout({
       try {
         setUser(JSON.parse(userStr));
       } catch {
-        // Abaikan parse error
+        // Abaikan error parse sesi lokal
       }
     }
   }, []);
 
+  const isKitchenRole = user?.role === "DAPUR" || user?.role === "STAFF_DAPUR";
+
   return (
-    <div className="flex h-screen bg-brand-background text-brand-ink overflow-hidden font-sans">
-      {/* Sidebar Navigation */}
+    <div className="flex h-dvh bg-brand-background text-brand-ink overflow-hidden font-sans">
+      <a href="#workspace-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-brand-surface focus:p-4 focus:text-brand-primary">Lewati navigasi</a>
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      {/* Main Workspace Area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top Header Bar */}
+      <div id="workspace-shell" className="flex flex-1 flex-col min-w-0 overflow-hidden">
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-brand-line bg-brand-surface px-4 md:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="inline-flex size-9 items-center justify-center rounded-md border border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt focus-visible:ring-2 focus-visible:ring-brand-primary lg:hidden"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-brand-line-strong bg-brand-surface px-3 text-sm font-medium text-brand-ink-dark hover:bg-brand-surface-alt lg:hidden"
               aria-label="Buka menu navigasi"
+              aria-expanded={sidebarOpen}
+              aria-controls="app-navigation"
             >
               <Menu size={18} aria-hidden="true" />
+              <span>Menu</span>
             </button>
-            <div className="hidden sm:flex flex-col">
-              <span className="text-xs font-semibold text-brand-ink-dark">
-                {user?.role === "SUPER_ADMIN" ? "NusaKasir Platform Admin" : "Backoffice NusaKasir"}
+            <div className="hidden sm:flex flex-col min-w-0">
+              <span className="truncate text-xs font-semibold text-brand-ink-dark">
+                {moduleName}
               </span>
-              <span className="text-[11px] text-brand-ink-muted">
+              <span className="truncate text-[11px] text-brand-ink-muted">
                 {user?.role === "SUPER_ADMIN"
-                  ? "SaaS Tenant & Global Management"
-                  : user?.role === "DAPUR"
-                  ? "Kitchen Display & Operasional Dapur"
-                  : "Sistem POS & Inventory UMKM F&B"}
+                  ? "Manajemen Tenant & Template Global"
+                  : isKitchenRole
+                  ? "Antrean Pesanan & Stok Bahan"
+                  : "Operasional outlet"}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {user?.role === "SUPER_ADMIN" ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-surface-alt px-3 py-1 text-xs font-semibold text-brand-ink-dark">
-                <ShieldCheck size={14} className="text-brand-primary" />
-                <span>Super Administrator</span>
+              <div className="inline-flex h-9 items-center gap-1.5 rounded-full border border-brand-line bg-brand-surface-alt px-3 text-xs font-semibold text-brand-ink-dark">
+                <ShieldCheck size={14} className="text-brand-primary" aria-hidden="true" />
+                <span>Super Admin</span>
               </div>
-            ) : user?.role === "DAPUR" ? (
+            ) : isKitchenRole ? (
               <Link
                 href="/dashboard/kds"
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-amber-600 px-3.5 text-xs font-medium text-white shadow-xs transition-colors duration-150 hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-amber-500 active:scale-95"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-warning px-4 text-xs font-semibold text-white transition-colors duration-150 hover:opacity-90"
               >
-                <ChefHat size={15} aria-hidden="true" />
-                <span>Buka Kitchen Display</span>
+                <ChefHat size={16} aria-hidden="true" />
+                <span>Kitchen Display</span>
               </Link>
             ) : (
               <>
                 <Link
-                  href="/o/nusakasir-cafe/table-token-1"
-                  target="_blank"
-                  className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand-line bg-brand-surface px-3 text-xs font-medium text-brand-ink-dark hover:bg-brand-surface-alt transition-colors"
+                  href="/dashboard/tables"
+                  className="hidden md:inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand-line bg-brand-surface px-3 text-xs font-medium text-brand-ink-dark hover:bg-brand-surface-alt transition-colors"
                 >
-                  <ExternalLink size={13} className="text-brand-ink-muted" />
-                  <span>Lihat Menu Tamu (Self-Order)</span>
+                  <LayoutGrid size={14} className="text-brand-ink-muted" aria-hidden="true" />
+                  <span>Meja &amp; QR</span>
                 </Link>
                 <Link
                   href="/pos"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-primary px-3.5 text-xs font-medium text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-dark focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 active:scale-95"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-primary px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-brand-primary-dark active:scale-[0.98]"
                 >
-                  <ShoppingCart size={15} aria-hidden="true" />
-                  <span>Buka Layar Kasir</span>
+                  <ShoppingCart size={16} aria-hidden="true" />
+                  <span>Buka Kasir (POS)</span>
                 </Link>
               </>
             )}
           </div>
         </header>
 
-        {/* Scrollable Page Body */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-6">
+        <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-5 lg:p-6">
           {children}
         </main>
       </div>

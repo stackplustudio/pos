@@ -1,10 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { TrendingUp, ReceiptText, Wallet, ArrowRight, Store, RefreshCw, Clock, Coffee, Package, ShoppingCart } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  TrendingUp,
+  ReceiptText,
+  ArrowRight,
+  RefreshCw,
+  Clock,
+  Coffee,
+  Package,
+  ShoppingCart,
+  AlertTriangle,
+  LayoutTemplate,
+  TrendingDown,
+  CalendarDays,
+  BookOpen,
+} from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/axios";
 import { useRouter } from "next/navigation";
+import { formatRupiah, formatDateId } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState } from "@/components/ui/state-views";
 
 interface Metrics {
   omzet: number;
@@ -18,278 +36,542 @@ interface StoredUser {
   role: string;
 }
 
+interface RecentOrder {
+  id: string;
+  tipe: string;
+  channel?: string;
+  status: string;
+  total: number;
+  metode_bayar: string;
+  createdAt: string;
+  table?: { nomor_meja: string } | null;
+}
+
+interface LowStockItem {
+  id: string;
+  nama: string;
+  satuan: string;
+  stok_saat_ini: number;
+  stok_minimum: number;
+}
+
+interface MarginAlert {
+  menuItemId: string;
+  nama: string;
+  currentMarginBps: number;
+  targetMarginBps: number;
+}
+
+interface ActiveShift {
+  id: string;
+  modal_awal: number;
+  waktu_buka: string;
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [userData, setUserData] = useState<StoredUser | null>(null);
-  const [metrics, setMetrics] = useState<Metrics>({ omzet: 0, transaksi: 0, rataRata: 0 });
+  const [metrics, setMetrics] = useState<Metrics>({
+    omzet: 0,
+    transaksi: 0,
+    rataRata: 0,
+  });
+  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
+  const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([]);
+  const [marginAlerts, setMarginAlerts] = useState<MarginAlert[]>([]);
+  const [activeShift, setActiveShift] = useState<ActiveShift | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-
-        if (user.role === "SUPER_ADMIN") {
-          router.push("/dashboard/superadmin");
-          return;
-        }
-
-        if (user.role === "DAPUR") {
-          router.push("/dashboard/kds");
-          return;
-        }
-
-        setUserData(user);
-
-        if (user.role !== "KASIR") {
-          fetchAnalytics();
-        } else {
-          setIsLoading(false);
-        }
-      } catch (err) {
-        console.error("Gagal membaca profil sesi", err);
-        setIsLoading(false);
-      }
-    } else {
-      setIsLoading(false);
-    }
-  }, [router]);
-
-  const fetchAnalytics = async () => {
+  const fetchOwnerOverview = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
-      const res = await api.get("/analytics/summary");
-      setMetrics(res.data);
-    } catch (error) {
-      console.error("Gagal memuat data analitik", error);
+      const [summaryRes, ordersRes, ingredientsRes, marginsRes] =
+        await Promise.allSettled([
+          api.get("/analytics/summary"),
+          api.get("/orders"),
+          api.get("/ingredients"),
+          api.get("/margins/alerts"),
+        ]);
+
+      if (summaryRes.status === "fulfilled") {
+        setMetrics(summaryRes.value.data);
+      } else {
+        setLoadError("Sebagian ringkasan penjualan gagal dimuat.");
+      }
+      if ([ordersRes, ingredientsRes, marginsRes].some((result) => result.status === "rejected")) {
+        setLoadError("Sebagian informasi operasional gagal dimuat. Coba perbarui ringkasan.");
+      }
+
+      if (ordersRes.status === "fulfilled" && Array.isArray(ordersRes.value.data)) {
+        setRecentOrders(ordersRes.value.data.slice(0, 5));
+      }
+
+      if (
+        ingredientsRes.status === "fulfilled" &&
+        Array.isArray(ingredientsRes.value.data)
+      ) {
+        const low = ingredientsRes.value.data.filter(
+          (item: LowStockItem) =>
+            Number(item.stok_saat_ini) <= Number(item.stok_minimum)
+        );
+        setLowStockItems(low.slice(0, 5));
+      }
+
+      if (marginsRes.status === "fulfilled" && Array.isArray(marginsRes.value.data?.alerts)) {
+        setMarginAlerts(marginsRes.value.data.alerts.slice(0, 4));
+      }
+    } catch {
+      setLoadError("Gagal memuat ringkasan operasional outlet.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const formatRp = (num: number) =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(num);
+  const fetchCashierShift = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await api.get("/shifts/active");
+      setActiveShift(res.data || null);
+    } catch {
+      setActiveShift(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    if (!userStr) {
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const user: StoredUser = JSON.parse(userStr);
+      if (user.role === "SUPER_ADMIN") {
+        router.push("/dashboard/superadmin");
+        return;
+      }
+      if (user.role === "DAPUR" || user.role === "STAFF_DAPUR") {
+        router.push("/dashboard/kds");
+        return;
+      }
+
+      setUserData(user);
+
+      if (user.role === "KASIR") {
+        fetchCashierShift();
+      } else {
+        fetchOwnerOverview();
+      }
+    } catch {
+      setIsLoading(false);
+    }
+  }, [router, fetchOwnerOverview, fetchCashierShift]);
 
   const todayFormatted = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
-    year: "numeric",
-    month: "long",
     day: "numeric",
+    month: "long",
+    year: "numeric",
   }).format(new Date());
 
-  // Tampilan Khusus Kasir
+  // Portal Kasir: fokus buka shift & masuk layar transaksi
   if (userData?.role === "KASIR") {
     return (
-      <div className="mx-auto max-w-5xl font-sans">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-            Portal Pegawai
-          </h1>
-          <p className="mt-1 text-sm text-brand-ink-muted">{todayFormatted}</p>
+      <div className="mx-auto max-w-4xl space-y-6 font-sans">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
+              Halo, {userData.name}
+            </h1>
+            <p className="mt-1 text-sm text-brand-ink-muted">{todayFormatted}</p>
+          </div>
+          <Badge variant={activeShift ? "success" : "warning"}>
+            {activeShift ? "Shift kasir aktif" : "Shift belum dibuka"}
+          </Badge>
         </div>
 
-        <div className="mb-6 rounded-xl border border-brand-line bg-brand-surface p-8 text-center shadow-xs">
-          <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-brand-primary-soft text-brand-primary">
-            <Store size={32} aria-hidden="true" />
-          </div>
-          <h2 className="text-xl font-bold text-brand-ink-dark sm:text-2xl">
-            Halo, {userData.name}!
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-brand-ink-muted leading-relaxed">
-            Selamat datang di sistem operasional NusaKasir. Pastikan Anda telah memeriksa kas laci
-            awal sebelum membuka sesi transaksi hari ini.
-          </p>
-          <div className="mt-6 flex justify-center">
+        <section className="rounded-2xl border border-brand-line bg-brand-surface p-6 sm:p-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-2">
+              <h2 className="text-xl font-bold text-brand-ink-dark">
+                Siap melayani transaksi
+              </h2>
+              <p className="max-w-md text-sm leading-relaxed text-brand-ink-muted">
+                {activeShift
+                  ? `Shift dibuka sejak ${formatDateId(activeShift.waktu_buka, { withTime: true })} dengan modal awal ${formatRupiah(activeShift.modal_awal)}.`
+                  : "Buka shift kasir dan input modal kas laci awal langsung dari layar POS."}
+              </p>
+            </div>
             <Link
               href="/pos"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-primary px-6 text-sm font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-dark focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 active:scale-95"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2.5 rounded-lg bg-brand-primary px-6 text-base font-semibold text-white transition-colors hover:bg-brand-primary-dark active:scale-[0.98]"
             >
-              <ShoppingCart size={18} aria-hidden="true" />
-              <span>Buka Layar Kasir (POS)</span>
+              <ShoppingCart size={20} aria-hidden="true" />
+              <span>Buka Layar Kasir</span>
             </Link>
           </div>
-        </div>
+        </section>
 
-        {/* Informasi Shift & Katalog */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex items-start gap-4 rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-info-soft text-info">
-              <Clock size={20} aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-brand-ink-dark">Status Shift Aktif</h3>
-              <p className="mt-1 text-xs text-brand-ink-muted leading-relaxed">
-                Buka atau tutup shift serta lakukan rekonsiliasi kas langsung dari layar POS utama.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4 rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success">
-              <Coffee size={20} aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-brand-ink-dark">Katalog &amp; Ketersediaan</h3>
-              <p className="mt-1 text-xs text-brand-ink-muted leading-relaxed">
-                Periksa ketersediaan menu dan status stok bahan langsung dari navigasi Daftar Menu.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Tampilan Owner & Manager
-  return (
-    <div className="mx-auto max-w-6xl font-sans">
-      {/* Header & Refresh */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-            Overview Bisnis
-          </h1>
-          <p className="mt-1 text-sm text-brand-ink-muted">
-            Ringkasan performa penjualan outlet per {todayFormatted}.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={fetchAnalytics}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-brand-line bg-brand-surface px-3.5 text-xs font-medium text-brand-ink-dark shadow-xs transition-colors duration-150 hover:bg-brand-surface-alt focus-visible:ring-2 focus-visible:ring-brand-primary"
-        >
-          <RefreshCw
-            size={14}
-            className={isLoading ? "animate-spin text-brand-primary" : "text-brand-ink-muted"}
-            aria-hidden="true"
-          />
-          <span>Perbarui data</span>
-        </button>
-      </div>
-
-      {/* KPI Cards Grid */}
-      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* Omzet */}
-        <div className="rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-medium text-brand-ink-muted">Total omzet hari ini</span>
-            <span className="flex size-8 items-center justify-center rounded-md bg-brand-primary-soft text-brand-primary">
-              <Wallet size={16} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="text-2xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
-            {isLoading ? (
-              <span className="inline-block h-8 w-36 animate-pulse rounded bg-brand-surface-alt" />
-            ) : (
-              formatRp(metrics.omzet)
-            )}
-          </p>
-        </div>
-
-        {/* Transaksi */}
-        <div className="rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-medium text-brand-ink-muted">Jumlah transaksi</span>
-            <span className="flex size-8 items-center justify-center rounded-md bg-success-soft text-success">
-              <ReceiptText size={16} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="text-2xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
-            {isLoading ? (
-              <span className="inline-block h-8 w-24 animate-pulse rounded bg-brand-surface-alt" />
-            ) : (
-              `${metrics.transaksi} pesanan`
-            )}
-          </p>
-        </div>
-
-        {/* Rata-rata */}
-        <div className="rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-medium text-brand-ink-muted">Rata-rata per order</span>
-            <span className="flex size-8 items-center justify-center rounded-md bg-warning-soft text-warning">
-              <TrendingUp size={16} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="text-2xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
-            {isLoading ? (
-              <span className="inline-block h-8 w-28 animate-pulse rounded bg-brand-surface-alt" />
-            ) : (
-              formatRp(metrics.rataRata)
-            )}
-          </p>
-        </div>
-      </div>
-
-      {/* Quick Action Navigation */}
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-brand-ink-dark">Aksi Cepat Operasional</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section aria-label="Pintasan operasional kasir" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Link
-            href="/pos"
-            className="group flex flex-col justify-between rounded-xl border border-brand-primary bg-brand-primary p-5 text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-dark focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            href="/dashboard/pre-orders"
+            className="flex items-center justify-between rounded-xl border border-brand-line bg-brand-surface p-4 transition-colors hover:border-brand-primary hover:bg-brand-surface-alt"
           >
-            <div>
-              <p className="text-base font-semibold">Layar Kasir (POS)</p>
-              <p className="mt-1 text-xs text-white/80">Input transaksi dan kelola shift kasir aktif</p>
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-primary">
+                <CalendarDays size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-brand-ink-dark">Pre-Order &amp; DP</p>
+                <p className="text-xs text-brand-ink-muted">Pelunasan pesanan</p>
+              </div>
             </div>
-            <div className="mt-4 flex items-center justify-between text-xs font-medium">
-              <span>Buka kasir</span>
-              <ArrowRight
-                size={16}
-                className="transition-transform duration-150 group-hover:translate-x-1"
-                aria-hidden="true"
-              />
+            <ArrowRight size={16} className="text-brand-ink-muted" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/dashboard/ledgers"
+            className="flex items-center justify-between rounded-xl border border-brand-line bg-brand-surface p-4 transition-colors hover:border-brand-primary hover:bg-brand-surface-alt"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-lg bg-warning-soft text-warning">
+                <BookOpen size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-brand-ink-dark">Kasbon Pelanggan</p>
+                <p className="text-xs text-brand-ink-muted">Catat cicilan masuk</p>
+              </div>
             </div>
+            <ArrowRight size={16} className="text-brand-ink-muted" aria-hidden="true" />
           </Link>
 
           <Link
             href="/dashboard/menus"
-            className="group flex flex-col justify-between rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs transition-colors duration-150 hover:border-brand-primary hover:bg-brand-surface-alt focus-visible:ring-2 focus-visible:ring-brand-primary"
+            className="flex items-center justify-between rounded-xl border border-brand-line bg-brand-surface p-4 transition-colors hover:border-brand-primary hover:bg-brand-surface-alt"
           >
-            <div>
-              <div className="mb-2 flex size-8 items-center justify-center rounded-md bg-brand-primary-soft text-brand-primary">
-                <Coffee size={16} aria-hidden="true" />
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-lg bg-success-soft text-success">
+                <Coffee size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-brand-ink-dark">Katalog Menu</p>
+                <p className="text-xs text-brand-ink-muted">Cek status tersedia</p>
               </div>
-              <p className="text-base font-semibold text-brand-ink-dark">Menu &amp; Resep (BOM)</p>
-              <p className="mt-1 text-xs text-brand-ink-muted">Atur harga produk dan takaran bahan baku</p>
             </div>
-            <div className="mt-4 flex items-center justify-between text-xs font-medium text-brand-primary">
-              <span>Kelola katalog</span>
-              <ArrowRight
-                size={16}
-                className="transition-transform duration-150 group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </div>
+            <ArrowRight size={16} className="text-brand-ink-muted" aria-hidden="true" />
           </Link>
+        </section>
+      </div>
+    );
+  }
 
-          <Link
-            href="/dashboard/inventory"
-            className="group flex flex-col justify-between rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs transition-colors duration-150 hover:border-brand-primary hover:bg-brand-surface-alt focus-visible:ring-2 focus-visible:ring-brand-primary"
+  // Overview Bisnis untuk Owner & Manager
+  return (
+    <div className="workspace space-y-6 font-sans">
+      <div className="workspace-header">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
+            Ringkasan Operasional
+          </h1>
+          <p className="mt-1 text-sm text-brand-ink-muted">{todayFormatted}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={fetchOwnerOverview}
+            disabled={isLoading}
           >
-            <div>
-              <div className="mb-2 flex size-8 items-center justify-center rounded-md bg-warning-soft text-warning">
-                <Package size={16} aria-hidden="true" />
-              </div>
-              <p className="text-base font-semibold text-brand-ink-dark">Manajemen Inventory</p>
-              <p className="mt-1 text-xs text-brand-ink-muted">Pantau sisa bahan baku dan lakukan stok opname</p>
+            <RefreshCw
+              size={14}
+              className={isLoading ? "motion-safe:animate-spin text-brand-primary" : ""}
+              aria-hidden="true"
+            />
+            <span>Perbarui</span>
+          </Button>
+          <Link
+            href="/pos"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-primary px-4 text-compact font-semibold text-white transition-colors hover:bg-brand-primary-dark"
+          >
+            <ShoppingCart size={15} aria-hidden="true" />
+            <span>Buka Kasir</span>
+          </Link>
+        </div>
+      </div>
+
+      {loadError && (
+        <ErrorState message={loadError} onRetry={fetchOwnerOverview} />
+      )}
+
+      {/* Hierarki KPI: Omzet sebagai fokus utama, Transaksi & Rata-rata sebagai konteks */}
+      <section
+        aria-label="Performa penjualan hari ini"
+        className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_1fr]"
+      >
+        <div className="rounded-xl border border-brand-line bg-brand-surface p-5">
+          <p className="text-xs font-medium text-brand-ink-muted">
+            Omzet penjualan hari ini
+          </p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
+            {isLoading ? (
+              <span className="inline-block h-9 w-44 animate-pulse rounded bg-brand-surface-alt" />
+            ) : (
+              formatRupiah(metrics.omzet)
+            )}
+          </p>
+          <p className="mt-2 text-xs text-brand-ink-muted">
+            Akumulasi transaksi selesai hari ini
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-brand-line bg-brand-surface p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-brand-ink-muted">Jumlah transaksi</p>
+            <ReceiptText size={16} className="text-brand-ink-muted" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
+            {isLoading ? (
+              <span className="inline-block h-8 w-24 animate-pulse rounded bg-brand-surface-alt" />
+            ) : (
+              `${metrics.transaksi} order`
+            )}
+          </p>
+          <Link
+            href="/dashboard/orders"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:underline"
+          >
+            <span>Lihat riwayat transaksi</span>
+            <ArrowRight size={12} aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="rounded-xl border border-brand-line bg-brand-surface p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-brand-ink-muted">Rata-rata per order</p>
+            <TrendingUp size={16} className="text-brand-ink-muted" aria-hidden="true" />
+          </div>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
+            {isLoading ? (
+              <span className="inline-block h-8 w-28 animate-pulse rounded bg-brand-surface-alt" />
+            ) : (
+              formatRupiah(metrics.rataRata)
+            )}
+          </p>
+          <Link
+            href="/dashboard/reports"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:underline"
+          >
+            <span>Laporan laba rugi</span>
+            <ArrowRight size={12} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Kolom Utama: Transaksi Terbaru (kiri) + Peringatan Operasional & Pintasan (kanan) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+        {/* Transaksi Terbaru */}
+        <section className="rounded-xl border border-brand-line bg-brand-surface">
+          <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
+            <h2 className="text-base font-semibold text-brand-ink-dark">
+              Aktivitas Transaksi Terbaru
+            </h2>
+            <Link
+              href="/dashboard/orders"
+              className="text-xs font-semibold text-brand-primary hover:underline"
+            >
+              Semua transaksi
+            </Link>
+          </div>
+
+          {isLoading ? (
+            <div className="divide-y divide-brand-line p-5">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="flex items-center justify-between py-3">
+                  <div className="h-4 w-40 animate-pulse rounded bg-brand-surface-alt" />
+                  <div className="h-4 w-24 animate-pulse rounded bg-brand-surface-alt" />
+                </div>
+              ))}
             </div>
-            <div className="mt-4 flex items-center justify-between text-xs font-medium text-brand-primary">
-              <span>Cek stok bahan</span>
-              <ArrowRight
-                size={16}
-                className="transition-transform duration-150 group-hover:translate-x-1"
-                aria-hidden="true"
+          ) : recentOrders.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                icon={<ReceiptText size={24} aria-hidden="true" />}
+                title="Belum ada transaksi"
+                description="Transaksi yang dibuat dari layar kasir atau self-order akan tampil di sini."
+                action={
+                  <Link
+                    href="/pos"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-primary px-4 text-compact font-semibold text-white hover:bg-brand-primary-dark"
+                  >
+                    Buka layar kasir
+                  </Link>
+                }
               />
             </div>
-          </Link>
+          ) : (
+            <div className="divide-y divide-brand-line">
+              {recentOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-center justify-between gap-4 px-5 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-brand-ink-dark">
+                        #{order.id.slice(-6).toUpperCase()}
+                      </span>
+                      <Badge
+                        size="sm"
+                        variant={
+                          order.status === "CANCELLED"
+                            ? "danger"
+                            : order.status === "COMPLETED"
+                            ? "success"
+                            : "warning"
+                        }
+                      >
+                        {order.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-xs text-brand-ink-muted">
+                      {order.channel && order.channel !== "DIRECT"
+                        ? order.channel
+                        : order.tipe}{" "}
+                      {order.table?.nomor_meja ? `· Meja ${order.table.nomor_meja}` : ""} ·{" "}
+                      {formatDateId(order.createdAt, { withTime: true })}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold text-brand-ink-dark tabular-nums">
+                      {formatRupiah(order.total)}
+                    </p>
+                    <p className="text-[11px] text-brand-ink-muted">{order.metode_bayar}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Peringatan Operasional + Pintasan */}
+        <div className="space-y-6">
+          {/* Peringatan Stok & Margin */}
+          <section className="rounded-xl border border-brand-line bg-brand-surface">
+            <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
+              <h2 className="text-base font-semibold text-brand-ink-dark">
+                Perlu Perhatian
+              </h2>
+              <Badge variant={lowStockItems.length + marginAlerts.length > 0 ? "warning" : "success"} size="sm">
+                {lowStockItems.length + marginAlerts.length} item
+              </Badge>
+            </div>
+
+            <div className="divide-y divide-brand-line">
+              {isLoading ? <p role="status" className="p-5 text-sm text-brand-ink-muted">Memeriksa stok dan margin...</p> : loadError ? <p className="p-5 text-sm text-brand-ink-muted">Informasi stok dan margin belum dapat dipastikan. Coba perbarui ringkasan.</p> : lowStockItems.length === 0 && marginAlerts.length === 0 ? (
+                <div className="px-5 py-6 text-center text-xs text-brand-ink-muted">
+                  Stok bahan baku dan margin menu dalam kondisi aman.
+                </div>
+              ) : (
+                <>
+                  {lowStockItems.map((item) => (
+                    <Link
+                      key={item.id}
+                      href="/dashboard/purchase-list"
+                      className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-brand-surface-alt"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <AlertTriangle
+                          size={16}
+                          className="shrink-0 text-warning"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-brand-ink-dark">
+                            Stok menipis: {item.nama}
+                          </p>
+                          <p className="text-[11px] text-brand-ink-muted tabular-nums">
+                            Sisa {item.stok_saat_ini} {item.satuan} (min. {item.stok_minimum})
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight size={14} className="shrink-0 text-brand-ink-muted" aria-hidden="true" />
+                    </Link>
+                  ))}
+
+                  {marginAlerts.map((alert) => (
+                    <Link
+                      key={alert.menuItemId}
+                      href="/dashboard/margins"
+                      className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-brand-surface-alt"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <TrendingDown
+                          size={16}
+                          className="shrink-0 text-danger"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-brand-ink-dark">
+                            Margin turun: {alert.nama}
+                          </p>
+                          <p className="text-[11px] text-brand-ink-muted tabular-nums">
+                            Aktual {(alert.currentMarginBps / 100).toFixed(1)}% (target{" "}
+                            {(alert.targetMarginBps / 100).toFixed(1)}%)
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight size={14} className="shrink-0 text-brand-ink-muted" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </>
+              )}
+            </div>
+          </section>
+
+          {/* Pintasan Pekerjaan Umum */}
+          <section className="rounded-xl border border-brand-line bg-brand-surface p-5">
+            <h2 className="mb-3 text-sm font-semibold text-brand-ink-dark">
+              Pintasan Operasional
+            </h2>
+            <div className="space-y-2">
+              <Link
+                href="/dashboard/templates"
+                className="flex items-center justify-between rounded-lg border border-brand-line px-3.5 py-2.5 text-xs font-medium text-brand-ink-dark transition-colors hover:bg-brand-surface-alt"
+              >
+                <span className="flex items-center gap-2.5">
+                  <LayoutTemplate size={16} className="text-brand-primary" aria-hidden="true" />
+                  Terapkan Template Menu &amp; Resep
+                </span>
+                <ArrowRight size={14} className="text-brand-ink-muted" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard/inventory"
+                className="flex items-center justify-between rounded-lg border border-brand-line px-3.5 py-2.5 text-xs font-medium text-brand-ink-dark transition-colors hover:bg-brand-surface-alt"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Package size={16} className="text-brand-primary" aria-hidden="true" />
+                  Cek Inventory &amp; Estimasi Sisa Hari
+                </span>
+                <ArrowRight size={14} className="text-brand-ink-muted" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard/expenses"
+                className="flex items-center justify-between rounded-lg border border-brand-line px-3.5 py-2.5 text-xs font-medium text-brand-ink-dark transition-colors hover:bg-brand-surface-alt"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Clock size={16} className="text-brand-primary" aria-hidden="true" />
+                  Catat Pengeluaran Operasional
+                </span>
+                <ArrowRight size={14} className="text-brand-ink-muted" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
     </div>

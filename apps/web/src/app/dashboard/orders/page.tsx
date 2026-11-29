@@ -6,6 +6,8 @@ import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface OrderItem {
   id: string;
@@ -40,6 +42,7 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Modal Detail State
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -55,10 +58,13 @@ export default function OrdersPage() {
   }, []);
 
   const fetchOrders = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const response = await api.get("/orders");
       setOrders(response.data);
     } catch (error: unknown) {
+      setLoadError("Riwayat transaksi gagal dimuat. Periksa koneksi dan hak akses Anda.");
       const err = error as { response?: { status?: number } };
       if (err.response?.status === 403) {
         toast.error("Anda tidak memiliki akses ke halaman transaksi.");
@@ -129,9 +135,9 @@ export default function OrdersPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman & Search */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Riwayat Transaksi
@@ -160,10 +166,8 @@ export default function OrdersPage() {
 
       {/* Tabel Transaksi */}
       <div className="overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-xs">
-        {isLoading ? (
-          <div className="flex h-48 items-center justify-center text-xs text-brand-ink-muted">
-            Memuat transaksi…
-          </div>
+        {loadError ? <ErrorState message={loadError} onRetry={fetchOrders} /> : isLoading ? (
+          <LoadingState label="Memuat transaksi..." />
         ) : filteredOrders.length === 0 ? (
           <div className="flex h-56 flex-col items-center justify-center p-6 text-center text-xs text-brand-ink-muted">
             <ReceiptText size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -174,7 +178,8 @@ export default function OrdersPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="data-table">
+              <caption className="sr-only">Riwayat transaksi, status pembayaran dan kasir</caption>
               <thead>
                 <tr className="border-b border-brand-line bg-brand-surface-alt text-brand-ink-dark font-semibold">
                   <th className="px-5 py-3">Waktu</th>
@@ -277,7 +282,7 @@ export default function OrdersPage() {
 
       {/* Modal Detail Transaksi */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Detail transaksi" onClose={() => setSelectedOrder(null)}>
           <div className="w-full max-w-md rounded-xl border border-brand-line bg-brand-surface shadow-md overflow-hidden">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
               <div>
@@ -379,12 +384,12 @@ export default function OrdersPage() {
               )}
             </div>
           </div>
-        </div>
+        </ModalSurface>
       )}
 
       {/* Modal Konfirmasi Void (FR-POS-09) */}
       {isVoidModalOpen && orderToVoid && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Konfirmasi void transaksi" onClose={() => setIsVoidModalOpen(false)} dismissible={!isSubmittingVoid}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface shadow-md overflow-hidden">
             <div className="flex items-center justify-between border-b border-brand-line px-5 py-4 bg-danger-soft/40">
               <div className="flex items-center gap-2 text-danger">
@@ -446,7 +451,7 @@ export default function OrdersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

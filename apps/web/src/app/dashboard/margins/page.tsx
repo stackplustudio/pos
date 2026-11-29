@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface MarginAlert {
   menuItemId: string;
@@ -37,15 +38,18 @@ export default function MarginsPage() {
   const [alerts, setAlerts] = useState<MarginAlert[]>([]);
   const [incompleteHpp, setIncompleteHpp] = useState<IncompleteHppMenu[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isApplying, setIsApplying] = useState<string | null>(null);
 
   const fetchMarginAlerts = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/margins/alerts");
       setAlerts(res.data?.alerts || []);
       setIncompleteHpp(res.data?.incompleteHppMenus || []);
     } catch {
+      setLoadError("Margin menu gagal dimuat. Harga tidak diubah.");
       toast.error("Gagal memuat alert margin");
     } finally {
       setIsLoading(false);
@@ -78,8 +82,9 @@ export default function MarginsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="workspace space-y-6 pb-12">
+      {loadError && <ErrorState message={loadError} onRetry={fetchMarginAlerts} />}
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <TrendingDown className="w-7 h-7 text-amber-600" />
@@ -151,7 +156,7 @@ export default function MarginsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {alerts.length === 0 ? (
+          {isLoading ? <LoadingState label="Memeriksa margin menu..." /> : loadError ? <p className="p-5 text-sm text-brand-ink-muted">Kondisi margin belum dapat dipastikan.</p> : alerts.length === 0 ? (
             <div className="text-center py-12">
               <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
               <h4 className="font-semibold text-neutral-800">Semua Margin Sehat!</h4>
@@ -161,7 +166,7 @@ export default function MarginsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="data-table">
                 <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left font-medium">
                   <tr>
                     <th className="p-4">Menu</th>

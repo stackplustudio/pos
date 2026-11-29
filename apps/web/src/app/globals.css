@@ -1,16 +1,69 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
- * paper: #FCFBF6 · accent: #0053F1 · display: Inter · body: Inter
- * nav: sidebar 240px + topbar · signature: POS checkout & live inventory · states: hover, focus, active, disabled, loading
- * axes: light/grotesk-sans/chromatic-blue · posture: settled · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P9 H9 E9 S9 R9 V9 · weakest: legacy hardcoded colors, lifted to StackPlus Studio V3 tokens */
-/* Hallmark · dropped setFormData, setCatatan, onChange, handle, submit, click, e => · inline anonymous arrow handlers refactored to standardized input handlers */
-@import url("./tokens.css");
-@import url("./base.css");
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @theme inline {
+  /* Compatibility aliases keep existing module utilities on the V3 palette. */
+  --color-neutral-50: var(--brand-background);
+  --color-neutral-100: var(--brand-surface-alt);
+  --color-neutral-200: var(--brand-line);
+  --color-neutral-300: var(--brand-line-strong);
+  --color-neutral-400: var(--brand-ink-muted);
+  --color-neutral-500: var(--brand-ink-muted);
+  --color-neutral-600: var(--brand-ink);
+  --color-neutral-700: var(--brand-ink);
+  --color-neutral-800: var(--brand-ink-dark);
+  --color-neutral-900: var(--brand-ink-dark);
+  --color-slate-50: var(--brand-background);
+  --color-slate-100: var(--brand-surface-alt);
+  --color-slate-200: var(--brand-line);
+  --color-slate-300: var(--brand-line-strong);
+  --color-slate-400: var(--brand-ink-muted);
+  --color-slate-500: var(--brand-ink-muted);
+  --color-slate-600: var(--brand-ink);
+  --color-slate-700: var(--brand-ink);
+  --color-slate-800: var(--brand-ink-dark);
+  --color-slate-900: var(--brand-ink-dark);
+  --color-indigo-50: var(--brand-primary-soft);
+  --color-indigo-100: var(--brand-primary-soft);
+  --color-indigo-200: var(--brand-line);
+  --color-indigo-500: var(--brand-primary);
+  --color-indigo-600: var(--brand-primary);
+  --color-indigo-700: var(--brand-primary-dark);
+  --color-indigo-800: var(--brand-primary-dark);
+  --color-indigo-900: var(--brand-primary-dark);
+  --color-emerald-50: var(--success-soft);
+  --color-emerald-100: var(--success-soft);
+  --color-emerald-200: var(--brand-line);
+  --color-emerald-500: var(--success);
+  --color-emerald-600: var(--success);
+  --color-emerald-700: var(--success);
+  --color-emerald-800: var(--success);
+  --color-emerald-900: var(--success);
+  --color-rose-50: var(--danger-soft);
+  --color-rose-100: var(--danger-soft);
+  --color-rose-200: var(--brand-line);
+  --color-rose-300: var(--danger);
+  --color-rose-500: var(--danger);
+  --color-rose-600: var(--danger-dark);
+  --color-rose-700: var(--danger-dark);
+  --color-rose-800: var(--danger-dark);
+  --color-rose-900: var(--danger-dark);
+  --color-amber-50: var(--warning-soft);
+  --color-amber-100: var(--warning-soft);
+  --color-amber-200: var(--brand-line);
+  --color-amber-300: var(--warning);
+  --color-amber-600: var(--warning);
+  --color-amber-700: var(--warning);
+  --color-amber-800: var(--warning);
+  --color-amber-900: var(--warning);
+  --color-amber-950: var(--warning);
+  --color-blue-50: var(--info-soft);
+  --color-blue-100: var(--info-soft);
+  --color-blue-200: var(--brand-line);
+  --color-blue-600: var(--brand-primary);
+  --color-blue-700: var(--brand-primary-dark);
+  --color-orange-600: var(--warning);
   --color-brand-primary: var(--brand-primary);
   --color-brand-primary-dark: var(--brand-primary-dark);
   --color-brand-primary-soft: var(--brand-primary-soft);
@@ -54,8 +107,8 @@
   --color-input: var(--brand-line-strong);
   --color-ring: var(--brand-primary);
 
-  --font-sans: var(--font-sans);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-inter);
 }
 
 @theme {

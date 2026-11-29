@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 
 interface WhatsAppMessageLog {
@@ -34,6 +35,9 @@ export default function WhatsAppSettingsPage() {
   const [messages, setMessages] = useState<WhatsAppMessageLog[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [messageError, setMessageError] = useState("");
+  const [isLoadingMessages, setIsLoadingMessages] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isOwner, setIsOwner] = useState(true);
 
@@ -57,15 +61,18 @@ export default function WhatsAppSettingsPage() {
 
   const fetchSettings = async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/whatsapp/settings");
       setEnabled(res.data.waReportEnabled ?? false);
       setHour(res.data.waReportHour ?? 22);
       setPhone(res.data.ownerWaPhone || "");
-    } catch (err: any) {
+    } catch (error: unknown) {
+      const err = error as { response?: { status?: number } };
       if (err.response?.status === 403) {
         setIsOwner(false);
       } else {
+        setLoadError("Pengaturan WhatsApp gagal dimuat.");
         toast.error("Gagal memuat pengaturan WhatsApp");
       }
     } finally {
@@ -74,11 +81,15 @@ export default function WhatsAppSettingsPage() {
   };
 
   const fetchMessages = async () => {
+    setIsLoadingMessages(true);
+    setMessageError("");
     try {
       const res = await api.get("/whatsapp/messages?limit=20");
       setMessages(res.data.data || []);
     } catch {
-      // ignore
+      setMessageError("Riwayat pengiriman pesan gagal dimuat.");
+    } finally {
+      setIsLoadingMessages(false);
     }
   };
 
@@ -93,8 +104,8 @@ export default function WhatsAppSettingsPage() {
       });
       toast.success("Pengaturan laporan WhatsApp berhasil disimpan!");
       fetchSettings();
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "Gagal menyimpan pengaturan WhatsApp");
+    } catch {
+      toast.error("Gagal menyimpan pengaturan WhatsApp. Silakan coba lagi.");
     } finally {
       setIsSaving(false);
     }
@@ -113,16 +124,18 @@ export default function WhatsAppSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="workspace space-y-6 max-w-4xl">
+      {loadError && <ErrorState message={loadError} onRetry={fetchSettings} />}
+      {isLoading && <LoadingState label="Memuat pengaturan WhatsApp..." />}
       {/* Title */}
-      <div>
+      <div className="workspace-header"><div>
         <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark">
           Pengaturan WhatsApp &amp; Struk Digital
         </h1>
         <p className="text-xs text-brand-ink-muted mt-1">
           Konfigurasikan pengiriman ringkasan omzet harian otomatis ke WhatsApp Owner dan pengiriman struk digital pelanggan.
         </p>
-      </div>
+      </div></div>
 
       {/* Main Settings Form (FR-201 Skenario 4) */}
       <Card className="border border-brand-line bg-brand-surface">
@@ -147,6 +160,7 @@ export default function WhatsAppSettingsPage() {
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
                   type="checkbox"
+                  aria-label="Kirim laporan harian WhatsApp"
                   checked={enabled}
                   onChange={(e) => setEnabled(e.target.checked)}
                   className="sr-only peer"
@@ -157,11 +171,12 @@ export default function WhatsAppSettingsPage() {
 
             {/* Jam Pengiriman */}
             <div>
-              <label className="block text-xs font-medium text-brand-ink mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="wa-report-hour" className="text-sm font-medium text-brand-ink mb-1.5 flex items-center gap-1.5">
                 <Clock size={14} className="text-brand-ink-muted" />
                 Jam Pengiriman Laporan (WIB)
               </label>
               <select
+                id="wa-report-hour"
                 value={hour}
                 onChange={(e) => setHour(parseInt(e.target.value, 10))}
                 className="w-full sm:w-64 h-10 px-3 rounded-lg border border-brand-line bg-brand-surface text-xs text-brand-ink-dark focus:border-brand-primary outline-none"
@@ -179,12 +194,13 @@ export default function WhatsAppSettingsPage() {
 
             {/* Nomor WhatsApp Owner */}
             <div>
-              <label className="block text-xs font-medium text-brand-ink mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="wa-owner-phone" className="text-sm font-medium text-brand-ink mb-1.5 flex items-center gap-1.5">
                 <Phone size={14} className="text-brand-ink-muted" />
                 Nomor WhatsApp Owner (Format Indonesia)
               </label>
               <Input
-                type="text"
+                id="wa-owner-phone"
+                type="tel"
                 placeholder="Contoh: 08123456789 atau 628123456789"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -198,7 +214,7 @@ export default function WhatsAppSettingsPage() {
             <div className="pt-3 border-t border-brand-line">
               <Button
                 type="submit"
-                disabled={isSaving}
+                disabled={isSaving || isLoading || Boolean(loadError)}
                 className="h-10 px-5 text-xs bg-brand-primary text-white hover:bg-brand-primary-dark"
               >
                 <Save size={15} className="mr-2" />
@@ -223,13 +239,13 @@ export default function WhatsAppSettingsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {messages.length === 0 ? (
+          {messageError ? <ErrorState message={messageError} onRetry={fetchMessages} /> : isLoadingMessages ? <LoadingState label="Memuat riwayat pesan..." /> : messages.length === 0 ? (
             <div className="p-8 text-center text-xs text-brand-ink-muted">
               Belum ada riwayat pengiriman pesan WhatsApp.
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="data-table">
                 <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                   <tr>
                     <th className="py-2.5 px-4">Waktu</th>

@@ -5,7 +5,10 @@ import { Plus, UserX, Users as UsersIcon, X } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { ModalSurface } from "@/components/ui/modal-surface";
 
 interface User {
   id: string;
@@ -18,6 +21,7 @@ interface User {
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -29,10 +33,13 @@ export default function UsersPage() {
   }, []);
 
   const fetchUsers = async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const response = await api.get("/users");
       setUsers(response.data);
     } catch {
+      setLoadError("Daftar pegawai gagal dimuat.");
       toast.error("Gagal mengambil data pegawai");
     } finally {
       setIsLoading(false);
@@ -57,7 +64,6 @@ export default function UsersPage() {
   };
 
   const handleDeactivate = async (id: string) => {
-    if (!confirm("Yakin ingin menonaktifkan pegawai ini?")) return;
     try {
       await api.delete(`/users/${id}`);
       toast.success("Pegawai dinonaktifkan");
@@ -68,9 +74,9 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl font-sans text-brand-ink">
+    <div className="workspace font-sans text-brand-ink">
       {/* Header Halaman */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Manajemen Pegawai
@@ -92,10 +98,8 @@ export default function UsersPage() {
 
       {/* Tabel Data Pegawai */}
       <div className="overflow-hidden rounded-xl border border-brand-line bg-brand-surface shadow-xs">
-        {isLoading ? (
-          <div className="flex h-48 items-center justify-center text-xs text-brand-ink-muted">
-            Memuat data pegawai…
-          </div>
+        {loadError ? <ErrorState message={loadError} onRetry={fetchUsers} /> : isLoading ? (
+          <LoadingState label="Memuat pegawai..." />
         ) : users.length === 0 ? (
           <div className="flex h-56 flex-col items-center justify-center p-6 text-center text-xs text-brand-ink-muted">
             <UsersIcon size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
@@ -104,7 +108,8 @@ export default function UsersPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="data-table">
+              <caption className="sr-only">Pegawai dan hak akses operasional outlet</caption>
               <thead>
                 <tr className="border-b border-brand-line bg-brand-surface-alt text-brand-ink-dark font-semibold">
                   <th className="px-5 py-3">Nama &amp; Email</th>
@@ -150,14 +155,17 @@ export default function UsersPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         {!isOwner && (
-                          <button
+                          <ConfirmAction
                             type="button"
-                            onClick={() => handleDeactivate(user.id)}
+                            onConfirm={() => handleDeactivate(user.id)}
+                            confirmTitle="Nonaktifkan pegawai?"
+                            description={`Pegawai ${user.name} akan dinonaktifkan dari akun outlet.`}
+                            confirmLabel="Nonaktifkan pegawai"
                             className="inline-flex size-8 items-center justify-center rounded-lg text-danger hover:bg-danger-soft transition-colors"
                             aria-label={`Nonaktifkan pegawai ${user.name}`}
                           >
                             <UserX size={15} aria-hidden="true" />
-                          </button>
+                          </ConfirmAction>
                         )}
                       </td>
                     </tr>
@@ -171,7 +179,7 @@ export default function UsersPage() {
 
       {/* Modal Tambah Pegawai */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-overlay/50 backdrop-blur-xs p-4">
+        <ModalSurface title="Tambah pegawai" onClose={() => setIsModalOpen(false)}>
           <div className="w-full max-w-sm rounded-xl border border-brand-line bg-brand-surface p-5 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-brand-ink-dark">Tambah Pegawai Baru</h3>
@@ -276,7 +284,7 @@ export default function UsersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalSurface>
       )}
     </div>
   );

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface SuggestionSupplier {
   supplierId: string;
@@ -43,12 +44,14 @@ export default function PurchaseListPage() {
   const [suggestions, setSuggestions] = useState<SuggestionSupplier[]>([]);
   const [estimates, setEstimates] = useState<DepletionEstimate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Editable purchase quantities: ingredientId -> number
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const fetchSuggestions = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/inventory/purchase-list/suggestions");
       setSuggestions(res.data || []);
@@ -61,6 +64,7 @@ export default function PurchaseListPage() {
       }
       setQuantities(qMap);
     } catch {
+      setLoadError("Saran daftar belanja gagal dimuat.");
       toast.error("Gagal memuat saran daftar belanja");
     } finally {
       setIsLoading(false);
@@ -69,10 +73,12 @@ export default function PurchaseListPage() {
 
   const fetchEstimates = useCallback(async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await api.get("/inventory/stock-depletion-estimate");
       setEstimates(res.data || []);
     } catch {
+      setLoadError("Estimasi sisa stok gagal dimuat.");
       toast.error("Gagal memuat estimasi sisa stok");
     } finally {
       setIsLoading(false);
@@ -112,48 +118,49 @@ export default function PurchaseListPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="workspace space-y-6">
+      {loadError && <ErrorState message={loadError} onRetry={activeTab === "estimates" ? fetchEstimates : fetchSuggestions} />}
       {/* Title */}
-      <div>
+      <div className="workspace-header"><div>
         <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark">
           Daftar Belanja &amp; Estimasi Stok
         </h1>
         <p className="text-xs text-brand-ink-muted mt-1">
           Otomasi order bahan baku ke supplier via WhatsApp dan pantau daya tahan sisa stok harian.
         </p>
-      </div>
+      </div></div>
 
       {/* Tabs */}
-      <div className="flex border-b border-brand-line gap-2">
+      <div className="workspace-tabs flex border-b border-brand-line gap-2">
         <button
           onClick={() => setActiveTab("suggestions")}
+          aria-pressed={activeTab === "suggestions"}
           className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === "suggestions"
               ? "border-brand-primary text-brand-primary"
               : "border-transparent text-brand-ink-muted hover:text-brand-ink"
           }`}
         >
-          Saran Belanja Otomatis (FR-207)
+          Saran belanja
         </button>
         <button
           onClick={() => setActiveTab("estimates")}
+          aria-pressed={activeTab === "estimates"}
           className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === "estimates"
               ? "border-brand-primary text-brand-primary"
               : "border-transparent text-brand-ink-muted hover:text-brand-ink"
           }`}
         >
-          Estimasi Sisa Hari Stok (FR-208)
+          Estimasi sisa stok
         </button>
       </div>
 
       {/* TAB 1: Saran Belanja Otomatis (FR-207) */}
-      {activeTab === "suggestions" && (
+      {activeTab === "suggestions" && !loadError && (
         <div className="space-y-6">
           {isLoading ? (
-            <div className="p-12 text-center text-xs text-brand-ink-muted">
-              Menganalisis stok menipis dan menghitung target belanja...
-            </div>
+            <LoadingState label="Memuat saran belanja..." />
           ) : suggestions.length === 0 ? (
             <Card className="p-12 text-center border border-brand-line bg-brand-surface">
               <CheckCircle2 size={36} className="mx-auto text-emerald-600 mb-2" />
@@ -195,7 +202,7 @@ export default function PurchaseListPage() {
                   </CardHeader>
                   <CardContent className="p-0">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
+                      <table className="data-table">
                         <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                           <tr>
                             <th className="py-2.5 px-4">Nama Bahan Baku</th>
@@ -251,7 +258,7 @@ export default function PurchaseListPage() {
       )}
 
       {/* TAB 2: Estimasi Sisa Hari Stok (FR-208) */}
-      {activeTab === "estimates" && (
+      {activeTab === "estimates" && !loadError && (
         <Card className="border border-brand-line bg-brand-surface overflow-hidden">
           <CardHeader className="p-4 border-b border-brand-line">
             <CardTitle className="text-sm font-semibold text-brand-ink-dark">
@@ -272,7 +279,7 @@ export default function PurchaseListPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="data-table">
                   <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                     <tr>
                       <th className="py-3 px-4">Bahan Baku</th>

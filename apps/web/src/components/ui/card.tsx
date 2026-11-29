@@ -12,9 +12,9 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col rounded-xl bg-brand-surface border border-brand-line text-sm text-brand-ink shadow-sm overflow-hidden",
+        "group/card flex flex-col rounded-xl bg-brand-surface border border-brand-line text-sm text-brand-ink min-w-0",
         size === "sm" && "p-3",
-        size === "default" && "p-5",
+        size === "default" && "p-0",
         size === "lg" && "p-6 sm:p-8",
         className
       )}
@@ -28,7 +28,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "flex flex-col space-y-1.5 pb-4",
+        "flex flex-col space-y-1.5 px-5 py-4",
         className
       )}
       {...props}
@@ -36,9 +36,9 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
-    <h3
+    <h2
       data-slot="card-title"
       className={cn(
         "text-lg font-semibold leading-tight text-brand-ink-dark tracking-tight",
@@ -63,7 +63,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
-      className={cn("pt-0", className)}
+      className={cn("p-5", className)}
       {...props}
     />
   )

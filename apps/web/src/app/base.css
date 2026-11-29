@@ -1,14 +1,12 @@
+@layer base {
 *, *::before, *::after {
   box-sizing: border-box;
-}
-
-html, body {
-  overflow-x: clip;
 }
 
 html {
   scrollbar-color: var(--brand-line-strong) transparent;
   scroll-padding-top: 64px;
+  scroll-padding-bottom: 72px;
 }
 
 body {
@@ -30,6 +28,27 @@ body {
 :focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
+}
+
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+[role="switch"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 a {
@@ -71,6 +90,34 @@ button, input, select, textarea {
   font: inherit;
 }
 
+button:not(:disabled):active, a[href]:active {
+  filter: brightness(0.96);
+}
+
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  border-color: var(--brand-line-strong);
+  accent-color: var(--brand-primary);
+}
+
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--brand-primary);
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  button, select, input:not([type="checkbox"]):not([type="radio"]),
+  a[role="button"], [role="tab"] {
+    min-height: var(--control-height-lg);
+  }
+
+  button:has(svg):not(:has(span)) {
+    min-width: var(--control-height-lg);
+  }
+
+  input, select, textarea {
+    font-size: 1rem;
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -83,4 +130,4 @@ button, input, select, textarea {
     scroll-behavior: auto !important;
   }
 }
-
+}

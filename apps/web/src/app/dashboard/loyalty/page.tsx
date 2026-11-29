@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Award,
   Settings,
@@ -10,13 +10,14 @@ import {
   UserX,
   CheckCircle2,
   MessageSquare,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
 
 interface LoyaltyProgram {
   minSpend: number;
@@ -55,9 +56,9 @@ export default function LoyaltyPage() {
   const [redeemPhone, setRedeemPhone] = useState("");
 
   // Broadcast State
-  const [promoMessage, setPromoMessage] = useState(
-    "Nikmati promo spesial minggu ini di outlet kami! Tunjukkan pesan ini ke kasir untuk mendapatkan diskon 15%."
-  );
+  const [promoMessage, setPromoMessage] = useState("");
+  const promoMessageRef = useRef(promoMessage);
+  useEffect(() => { promoMessageRef.current = promoMessage; }, [promoMessage]);
   const [broadcastList, setBroadcastList] = useState<BroadcastCustomer[]>([]);
   const [broadcastMeta, setBroadcastMeta] = useState<BroadcastMeta>({
     total: 0,
@@ -67,6 +68,7 @@ export default function LoyaltyPage() {
   });
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchProgram = useCallback(async () => {
@@ -81,6 +83,7 @@ export default function LoyaltyPage() {
         });
       }
     } catch {
+      setLoadError("Aturan loyalty gagal dimuat.");
       toast.error("Gagal memuat aturan loyalty");
     }
   }, []);
@@ -89,17 +92,18 @@ export default function LoyaltyPage() {
     async (page = 1) => {
       try {
         const res = await api.get("/loyalty/broadcast/list", {
-          params: { page, limit: 20, message: promoMessage },
+          params: { page, limit: 20, message: promoMessageRef.current },
         });
         setBroadcastList(res.data?.data || []);
         setBroadcastMeta(
           res.data?.meta || { total: 0, page: 1, limit: 20, totalPages: 1 }
         );
       } catch {
+        setLoadError("Daftar pelanggan promo gagal dimuat.");
         toast.error("Gagal memuat daftar siaran promo");
       }
     },
-    [promoMessage]
+    []
   );
 
   useEffect(() => {
@@ -149,9 +153,6 @@ export default function LoyaltyPage() {
 
   // Opt-out Customer
   const handleOptOut = async (phone: string, nama: string) => {
-    if (!window.confirm(`Hapus ${nama} dari daftar siaran promo WhatsApp?`)) {
-      return;
-    }
 
     try {
       await api.post("/loyalty/broadcast/opt-out", { customerPhone: phone });
@@ -164,8 +165,10 @@ export default function LoyaltyPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      <div>
+    <div className="workspace space-y-6 pb-12">
+      {loadError && <ErrorState message={loadError} onRetry={() => { setLoadError(""); fetchProgram(); fetchBroadcast(1); }} />}
+      {isLoading && <LoadingState label="Memuat program loyalty..." />}
+      <div className="workspace-header"><div>
         <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
           <Award className="w-7 h-7 text-indigo-600" />
           Loyalty Stamp & Siaran Promo WhatsApp
@@ -173,12 +176,13 @@ export default function LoyaltyPage() {
         <p className="text-sm text-neutral-500 mt-1">
           Apresiasi pelanggan setia dengan stempel digital otomatis dan kirim promo khusus via WhatsApp (100% Opt-in).
         </p>
-      </div>
+      </div></div>
 
       {/* Tabs */}
-      <div className="flex border-b border-neutral-200">
+      <div className="workspace-tabs flex border-b border-brand-line">
         <button
           onClick={() => setActiveTab("program")}
+          aria-pressed={activeTab === "program"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "program"
               ? "border-indigo-600 text-indigo-600"
@@ -191,6 +195,7 @@ export default function LoyaltyPage() {
 
         <button
           onClick={() => setActiveTab("redeem")}
+          aria-pressed={activeTab === "redeem"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "redeem"
               ? "border-indigo-600 text-indigo-600"
@@ -203,6 +208,7 @@ export default function LoyaltyPage() {
 
         <button
           onClick={() => setActiveTab("broadcast")}
+          aria-pressed={activeTab === "broadcast"}
           className={`py-3 px-6 text-sm font-semibold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === "broadcast"
               ? "border-indigo-600 text-indigo-600"
@@ -215,11 +221,11 @@ export default function LoyaltyPage() {
       </div>
 
       {/* TAB 1: PENGATURAN PROGRAM */}
-      {activeTab === "program" && (
+      {activeTab === "program" && !isLoading && !loadError && (
         <Card className="max-w-2xl border-neutral-200 shadow-sm">
           <CardHeader className="border-b border-neutral-100 pb-4">
             <CardTitle className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-600" />
+              <Award className="size-5 text-brand-primary" aria-hidden="true" />
               Konfigurasi Stempel Digital
             </CardTitle>
           </CardHeader>
@@ -236,6 +242,7 @@ export default function LoyaltyPage() {
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="Aktifkan program loyalty"
                   checked={program.isActive}
                   onChange={(e) =>
                     setProgram({ ...program, isActive: e.target.checked })
@@ -245,10 +252,11 @@ export default function LoyaltyPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                <label htmlFor="loyalty-spend" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Minimal Belanja per 1 Stempel (Rp)
                 </label>
                 <Input
+                  id="loyalty-spend"
                   required
                   type="number"
                   min="1000"
@@ -264,10 +272,11 @@ export default function LoyaltyPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                <label htmlFor="loyalty-target" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Target Stempel untuk Klaim Hadiah
                 </label>
                 <Input
+                  id="loyalty-target"
                   required
                   type="number"
                   min="1"
@@ -283,10 +292,11 @@ export default function LoyaltyPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                <label htmlFor="loyalty-reward" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Deskripsi Hadiah / Reward
                 </label>
                 <Input
+                  id="loyalty-reward"
                   required
                   placeholder="Contoh: 1 Kopi Susu Aren Gratis"
                   value={program.rewardNote}
@@ -309,7 +319,7 @@ export default function LoyaltyPage() {
       )}
 
       {/* TAB 2: TUKAR REWARD */}
-      {activeTab === "redeem" && (
+      {activeTab === "redeem" && !isLoading && !loadError && (
         <Card className="max-w-xl border-neutral-200 shadow-sm">
           <CardHeader className="border-b border-neutral-100 pb-4">
             <CardTitle className="text-base font-semibold text-neutral-900 flex items-center gap-2">
@@ -328,10 +338,12 @@ export default function LoyaltyPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                <label htmlFor="loyalty-phone" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Nomor HP Pelanggan
                 </label>
                 <Input
+                  id="loyalty-phone"
+                  type="tel"
                   required
                   placeholder="Masukkan nomor HP (contoh: 08123456789)"
                   value={redeemPhone}
@@ -353,7 +365,7 @@ export default function LoyaltyPage() {
       )}
 
       {/* TAB 3: BROADCAST PROMO WHATSAPP */}
-      {activeTab === "broadcast" && (
+      {activeTab === "broadcast" && !isLoading && !loadError && (
         <div className="space-y-4">
           <Card className="border-neutral-200 shadow-sm">
             <CardHeader className="border-b border-neutral-100 pb-3">
@@ -364,10 +376,12 @@ export default function LoyaltyPage() {
             </CardHeader>
             <CardContent className="p-4 sm:p-6 space-y-3">
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                <label htmlFor="promo-message" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Isi Pesan Promosi:
                 </label>
                 <textarea
+                  id="promo-message"
+                  placeholder="Tulis promo yang berlaku di outlet Anda."
                   rows={3}
                   className="w-full p-3 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   value={promoMessage}
@@ -409,7 +423,7 @@ export default function LoyaltyPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="data-table">
                     <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left font-medium">
                       <tr>
                         <th className="p-4">Nama Pelanggan</th>
@@ -445,13 +459,17 @@ export default function LoyaltyPage() {
                             )}
                           </td>
                           <td className="p-4 text-center">
-                            <button
-                              onClick={() => handleOptOut(c.noHp, c.nama)}
+                            <ConfirmAction
+                              onConfirm={() => handleOptOut(c.noHp, c.nama)}
+                              confirmTitle="Hentikan promo pelanggan?"
+                              description={`${c.nama} tidak akan lagi masuk daftar penerima siaran promo WhatsApp.`}
+                              confirmLabel="Hentikan promo"
                               className="text-neutral-400 hover:text-rose-600 transition-colors p-1"
                               title="Opt-Out Pelanggan"
+                              aria-label={`Hentikan promo untuk ${c.nama}`}
                             >
-                              <UserX className="w-4 h-4" />
-                            </button>
+                              <UserX className="w-4 h-4" aria-hidden="true" />
+                            </ConfirmAction>
                           </td>
                         </tr>
                       ))}
