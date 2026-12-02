@@ -68,6 +68,7 @@ export default function LoyaltyPage() {
   });
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isBroadcastLoading, setIsBroadcastLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,6 +91,7 @@ export default function LoyaltyPage() {
 
   const fetchBroadcast = useCallback(
     async (page = 1) => {
+      setIsBroadcastLoading(true);
       try {
         const res = await api.get("/loyalty/broadcast/list", {
           params: { page, limit: 20, message: promoMessageRef.current },
@@ -101,6 +103,8 @@ export default function LoyaltyPage() {
       } catch {
         setLoadError("Daftar pelanggan promo gagal dimuat.");
         toast.error("Gagal memuat daftar siaran promo");
+      } finally {
+        setIsBroadcastLoading(false);
       }
     },
     []
@@ -171,10 +175,10 @@ export default function LoyaltyPage() {
       <div className="workspace-header"><div>
         <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
           <Award className="w-7 h-7 text-indigo-600" />
-          Loyalty Stamp & Siaran Promo WhatsApp
+            Stempel pelanggan & promo WhatsApp
         </h1>
         <p className="text-sm text-neutral-500 mt-1">
-          Apresiasi pelanggan setia dengan stempel digital otomatis dan kirim promo khusus via WhatsApp (100% Opt-in).
+            Atur stempel belanja, tukarkan hadiah, dan siapkan pesan untuk pelanggan yang menyetujui promo WhatsApp.
         </p>
       </div></div>
 
@@ -190,7 +194,7 @@ export default function LoyaltyPage() {
           }`}
         >
           <Settings className="w-4 h-4" />
-          Aturan Program Stamp
+            Aturan stempel
         </button>
 
         <button
@@ -203,7 +207,7 @@ export default function LoyaltyPage() {
           }`}
         >
           <Gift className="w-4 h-4" />
-          Tukar Reward di Kasir
+            Tukar hadiah
         </button>
 
         <button
@@ -216,7 +220,7 @@ export default function LoyaltyPage() {
           }`}
         >
           <Send className="w-4 h-4" />
-          Siaran Promo WhatsApp ({broadcastMeta.total})
+            Penerima promo ({broadcastMeta.total})
         </button>
       </div>
 
@@ -233,14 +237,15 @@ export default function LoyaltyPage() {
             <form onSubmit={handleSaveProgram} className="space-y-4">
               <div className="flex items-center justify-between p-3 bg-neutral-50 rounded-lg border border-neutral-200">
                 <div>
-                  <h4 className="font-semibold text-sm text-neutral-800">
+                    <label htmlFor="loyalty-program-enabled" className="font-semibold text-sm text-neutral-800">
                     Status Program Loyalty
-                  </h4>
+                    </label>
                   <p className="text-xs text-neutral-500">
                     Aktifkan pengumpulan stamp otomatis saat kasir menyelesaikan order
                   </p>
                 </div>
                 <input
+                    id="loyalty-program-enabled"
                   type="checkbox"
                   aria-label="Aktifkan program loyalty"
                   checked={program.isActive}
@@ -293,7 +298,7 @@ export default function LoyaltyPage() {
 
               <div>
                 <label htmlFor="loyalty-reward" className="text-sm font-medium text-brand-ink block mb-1.5">
-                  Deskripsi Hadiah / Reward
+                    Hadiah yang dapat ditukar
                 </label>
                 <Input
                   id="loyalty-reward"
@@ -324,7 +329,7 @@ export default function LoyaltyPage() {
           <CardHeader className="border-b border-neutral-100 pb-4">
             <CardTitle className="text-base font-semibold text-neutral-900 flex items-center gap-2">
               <Gift className="w-5 h-5 text-emerald-600" />
-              Klaim & Tukar Hadiah Reward Stempel
+                Tukar stempel pelanggan
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -344,6 +349,7 @@ export default function LoyaltyPage() {
                 <Input
                   id="loyalty-phone"
                   type="tel"
+                    autoComplete="tel"
                   required
                   placeholder="Masukkan nomor HP (contoh: 08123456789)"
                   value={redeemPhone}
@@ -354,10 +360,10 @@ export default function LoyaltyPage() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                  className="w-full bg-brand-primary hover:bg-brand-primary-dark text-white font-medium"
               >
                 <CheckCircle2 className="w-4 h-4 mr-2" />
-                {isSubmitting ? "Memproses..." : "Tukarkan Reward Stempel"}
+                  {isSubmitting ? "Menukarkan hadiah..." : "Tukarkan hadiah"}
               </Button>
             </form>
           </CardContent>
@@ -397,9 +403,11 @@ export default function LoyaltyPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => fetchBroadcast(1)}
+                  disabled={isBroadcastLoading}
+                  aria-busy={isBroadcastLoading}
                   className="text-xs text-neutral-700"
                 >
-                  Perbarui Tautan Kirim
+                    {isBroadcastLoading ? "Memuat pelanggan..." : "Perbarui tautan WhatsApp"}
                 </Button>
               </div>
             </CardContent>
@@ -407,7 +415,7 @@ export default function LoyaltyPage() {
 
           <Card className="border-neutral-200 shadow-sm">
             <CardHeader className="bg-neutral-50/60 border-b border-neutral-100 py-3 px-4 sm:px-6">
-              <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-3">
                 <CardTitle className="text-sm font-semibold text-neutral-900">
                   Daftar Pelanggan Bersedia Menerima Promo (Opt-in: {broadcastMeta.total})
                 </CardTitle>
@@ -417,12 +425,12 @@ export default function LoyaltyPage() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {broadcastList.length === 0 ? (
+                {isBroadcastLoading ? <LoadingState label="Memuat pelanggan penerima promo..." /> : broadcastList.length === 0 ? (
                 <div className="text-center py-12 text-sm text-neutral-500">
                   Belum ada pelanggan yang menyetujui penerimaan pesan promosi (opt-in).
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                  <div role="region" aria-label="Tabel pelanggan penerima promo WhatsApp" tabIndex={0} className="overflow-x-auto">
                   <table className="data-table">
                     <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left font-medium">
                       <tr>
@@ -430,7 +438,7 @@ export default function LoyaltyPage() {
                         <th className="p-4">No. WhatsApp</th>
                         <th className="p-4 text-center">Tanggal Persetujuan</th>
                         <th className="p-4 text-center">Kirim Promo</th>
-                        <th className="p-4 text-center">Opt-Out</th>
+                          <th className="p-4 text-center">Hentikan promo</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100">
@@ -484,7 +492,7 @@ export default function LoyaltyPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={broadcastMeta.page <= 1}
+                      disabled={isBroadcastLoading || broadcastMeta.page <= 1}
                     onClick={() => fetchBroadcast(broadcastMeta.page - 1)}
                   >
                     Sebelumnya
@@ -495,7 +503,7 @@ export default function LoyaltyPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={broadcastMeta.page >= broadcastMeta.totalPages}
+                      disabled={isBroadcastLoading || broadcastMeta.page >= broadcastMeta.totalPages}
                     onClick={() => fetchBroadcast(broadcastMeta.page + 1)}
                   >
                     Selanjutnya

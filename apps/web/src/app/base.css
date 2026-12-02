@@ -14,8 +14,8 @@ body {
   background-color: var(--brand-background);
   color: var(--brand-ink);
   font-family: var(--font-body);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   caret-color: var(--brand-primary);
 }
@@ -35,6 +35,8 @@ button:not(:disabled),
 summary,
 select:not(:disabled),
 label[for],
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]),
 input[type="checkbox"]:not(:disabled),
 input[type="radio"]:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
@@ -88,6 +90,14 @@ svg {
 
 button, input, select, textarea {
   font: inherit;
+}
+
+button, select, input:not([type="checkbox"]):not([type="radio"]) {
+  min-height: var(--control-height-lg);
+}
+
+button[aria-label]:has(svg):not(:has(span)) {
+  min-width: var(--control-height-lg);
 }
 
 button:not(:disabled):active, a[href]:active {

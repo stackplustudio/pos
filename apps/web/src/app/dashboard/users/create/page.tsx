@@ -40,13 +40,13 @@ export default function CreateUserPage() {
 
   return (
     <div className="workspace max-w-2xl font-sans text-brand-ink">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Tambah Pengguna Baru
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Form pendaftaran akun sistem StackPlus Studio.
+            Buat akun staf dan tentukan hak aksesnya ke outlet.
           </p>
         </div>
         <Button
@@ -60,8 +60,8 @@ export default function CreateUserPage() {
         </Button>
       </div>
 
-      <div className="rounded-xl border border-brand-line bg-brand-surface p-6 shadow-xs">
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="rounded-2xl border border-brand-line bg-brand-surface p-4 sm:p-6">
+        <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-5">
           <div>
             <label
               htmlFor="name"
@@ -73,6 +73,7 @@ export default function CreateUserPage() {
               id="name"
               type="text"
               name="name"
+              autoComplete="name"
               required
               value={formData.name}
               onChange={handleChange}
@@ -92,6 +93,7 @@ export default function CreateUserPage() {
               id="email"
               type="email"
               name="email"
+              autoComplete="email"
               required
               value={formData.email}
               onChange={handleChange}
@@ -105,12 +107,13 @@ export default function CreateUserPage() {
               htmlFor="password"
               className="mb-1.5 block text-xs font-semibold text-brand-ink-dark"
             >
-              Password
+              Kata sandi
             </label>
             <Input
               id="password"
               type="password"
               name="password"
+              autoComplete="new-password"
               required
               value={formData.password}
               onChange={handleChange}
@@ -124,7 +127,7 @@ export default function CreateUserPage() {
               htmlFor="role"
               className="mb-1.5 block text-xs font-semibold text-brand-ink-dark"
             >
-              Role Akses
+              Hak akses
             </label>
             <select
               id="role"

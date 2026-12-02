@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @theme inline {
-  /* Compatibility aliases keep existing module utilities on the V3 palette. */
+  /* Compatibility aliases keep existing module utilities on the POS palette. */
   --color-neutral-50: var(--brand-background);
   --color-neutral-100: var(--brand-surface-alt);
   --color-neutral-200: var(--brand-line);
@@ -24,6 +24,16 @@
   --color-slate-700: var(--brand-ink);
   --color-slate-800: var(--brand-ink-dark);
   --color-slate-900: var(--brand-ink-dark);
+  --color-gray-50: var(--brand-background);
+  --color-gray-100: var(--brand-surface-alt);
+  --color-gray-200: var(--brand-line);
+  --color-gray-300: var(--brand-line-strong);
+  --color-gray-400: var(--brand-ink-muted);
+  --color-gray-500: var(--brand-ink-muted);
+  --color-gray-600: var(--brand-ink);
+  --color-gray-700: var(--brand-ink);
+  --color-gray-800: var(--brand-ink-dark);
+  --color-gray-900: var(--brand-ink-dark);
   --color-indigo-50: var(--brand-primary-soft);
   --color-indigo-100: var(--brand-primary-soft);
   --color-indigo-200: var(--brand-line);
@@ -63,8 +73,11 @@
   --color-blue-200: var(--brand-line);
   --color-blue-600: var(--brand-primary);
   --color-blue-700: var(--brand-primary-dark);
-  --color-orange-600: var(--warning);
+  --color-orange-600: var(--brand-primary);
   --color-brand-primary: var(--brand-primary);
+  --color-brand-inverse: var(--brand-inverse);
+  --color-brand-ink-on-inverse: var(--brand-ink-on-inverse);
+  --color-brand-ink-muted-on-inverse: var(--brand-ink-muted-on-inverse);
   --color-brand-primary-dark: var(--brand-primary-dark);
   --color-brand-primary-soft: var(--brand-primary-soft);
   --color-brand-background: var(--brand-background);
@@ -116,13 +129,13 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --radius-2xl: 24px;
+  --radius-2xl: 16px;
   --radius-3xl: 32px;
   --radius-full: 9999px;
 
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 8px rgb(0 0 0 / 0.08);
-  --shadow-lg: 0 10px 24px rgb(0 0 0 / 0.10);
+  --shadow-sm: 0 1px 2px rgb(23 25 30 / 0.04);
+  --shadow-md: 0 8px 20px rgb(23 25 30 / 0.08);
+  --shadow-lg: 0 20px 48px rgb(23 25 30 / 0.12);
 
   --text-compact: 0.8125rem;
   --text-compact--line-height: 1.125rem;

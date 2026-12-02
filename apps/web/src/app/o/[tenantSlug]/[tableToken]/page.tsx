@@ -56,6 +56,7 @@ export default function SelfOrderPage() {
   const [customerName, setCustomerName] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"CASHIER" | "QRIS">("CASHIER");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [orderSuccess, setOrderSuccess] = useState<{
     orderId: string;
     subtotal: number;
@@ -153,6 +154,7 @@ export default function SelfOrderPage() {
   const handleSubmitOrder = async () => {
     if (cartItems.length === 0) return;
 
+    setSubmitError("");
     setIsSubmitting(true);
     try {
       const res = await api.post(
@@ -173,7 +175,9 @@ export default function SelfOrderPage() {
       toast.success("Pesanan berhasil dikirim ke dapur & kasir!");
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
-      toast.error(error.response?.data?.message || "Gagal mengirim pesanan");
+      const message = error.response?.data?.message || "Pesanan belum terkirim. Periksa koneksi, lalu coba kirim kembali. Pilihan menu Anda tetap tersimpan.";
+      setSubmitError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -242,13 +246,13 @@ export default function SelfOrderPage() {
         <div className="max-w-md mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-primary block">
-              Self-Order NusaKasir
+                Pesan dari meja
             </span>
             <h1 className="text-base font-bold text-slate-900 leading-tight">
               {data.tenant.nama}
             </h1>
           </div>
-          <div className="bg-brand-primary-soft text-brand-primary px-3 py-1 rounded-full text-xs font-bold border border-brand-primary/20 flex items-center gap-1.5">
+          <div className="bg-brand-primary-soft text-brand-primary-dark px-3 py-1 rounded-full text-xs font-bold border border-brand-primary/20 flex items-center gap-1.5">
             <QrCode size={13} />
             <span>Meja {data.table.nomorMeja}</span>
           </div>
@@ -258,7 +262,7 @@ export default function SelfOrderPage() {
       {/* Main Content */}
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
         {/* Category Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <div role="group" aria-label="Filter kategori menu" className="flex gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveCategory("ALL")}
             aria-pressed={activeCategory === "ALL"}
@@ -307,7 +311,7 @@ export default function SelfOrderPage() {
                       <h3 className="text-sm font-semibold text-slate-900">{menu.nama}</h3>
                       {!menu.isAvailable && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
-                          Habis (86&apos;d)
+                          Habis
                         </span>
                       )}
                     </div>
@@ -326,6 +330,7 @@ export default function SelfOrderPage() {
                     ) : qty === 0 ? (
                       <button
                         onClick={() => updateCart(menu.id, 1)}
+                        aria-label={`Tambahkan ${menu.nama} ke pesanan`}
                         className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-brand-primary text-white text-xs font-semibold hover:bg-brand-primary-dark transition-colors"
                       >
                         <Plus size={14} />
@@ -345,7 +350,7 @@ export default function SelfOrderPage() {
                         </span>
                         <button
                           onClick={() => updateCart(menu.id, 1)}
-                          aria-label={`Tambah ${menu.nama}`}
+                          aria-label={`Tambahkan ${menu.nama} ke pesanan`}
                           className="size-6 rounded-md bg-white flex items-center justify-center text-slate-700 shadow-2xs"
                         >
                           <Plus size={13} />
@@ -362,7 +367,7 @@ export default function SelfOrderPage() {
 
       {/* Floating Cart Bar */}
       {totalCartCount > 0 && !isCartOpen && (
-        <div className="fixed bottom-4 inset-x-4 max-w-md mx-auto z-30">
+          <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 max-w-md mx-auto z-30">
           <button
             onClick={() => setIsCartOpen(true)}
             className="w-full h-12 rounded-2xl bg-brand-primary text-white px-4 flex items-center justify-between shadow-lg hover:bg-brand-primary-dark transition-all active:scale-98"
@@ -371,7 +376,7 @@ export default function SelfOrderPage() {
               <span className="size-6 rounded-full bg-white text-brand-primary text-xs font-bold flex items-center justify-center">
                 {totalCartCount}
               </span>
-              <span className="text-xs font-semibold">Lihat Pesanan Saya</span>
+                <span className="text-sm font-semibold">Lihat pesanan</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs font-bold tabular-nums">
               <span>{formatRupiah(cartTotal)}</span>
@@ -384,7 +389,7 @@ export default function SelfOrderPage() {
       {/* Cart Drawer / Bottom Sheet */}
       {isCartOpen && (
         <ModalSurface title="Ringkasan pesanan meja" onClose={() => setIsCartOpen(false)}>
-          <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div aria-busy={isSubmitting} className="w-full max-w-md bg-brand-surface rounded-2xl max-h-[85dvh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <ShoppingCart size={18} className="text-brand-primary" />
@@ -404,6 +409,9 @@ export default function SelfOrderPage() {
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {/* Items List */}
               <div className="space-y-3">
+                  {cartItems.length === 0 && (
+                    <EmptyState icon={<ShoppingCart size={24} aria-hidden="true" />} title="Pesanan masih kosong" description="Tutup ringkasan ini, lalu tambahkan menu yang ingin dipesan." />
+                  )}
                 {cartItems.map(({ menu, qty, subtotal }) => (
                   <div key={menu.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm">
                     <div className="col-span-2 min-w-0">
@@ -446,8 +454,11 @@ export default function SelfOrderPage() {
                   </label>
                   <input
                     id="guest-customer-name"
+                      name="name"
+                      autoComplete="name"
+                      disabled={isSubmitting}
                     type="text"
-                    placeholder="Contoh: Budi"
+                      placeholder="Nama Anda"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-800 outline-none focus:border-brand-primary"
@@ -465,7 +476,7 @@ export default function SelfOrderPage() {
                       aria-pressed={paymentMethod === "CASHIER"}
                       className={`p-2.5 rounded-lg border text-xs font-semibold transition-all ${
                         paymentMethod === "CASHIER"
-                          ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
+                          ? "border-brand-primary bg-brand-primary-soft text-brand-primary-dark"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
@@ -477,7 +488,7 @@ export default function SelfOrderPage() {
                       aria-pressed={paymentMethod === "QRIS"}
                       className={`p-2.5 rounded-lg border text-xs font-semibold transition-all ${
                         paymentMethod === "QRIS"
-                          ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
+                          ? "border-brand-primary bg-brand-primary-soft text-brand-primary-dark"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
@@ -509,8 +520,10 @@ export default function SelfOrderPage() {
             </div>
 
             <div className="p-4 border-t border-slate-200 bg-slate-50">
-              <button
-                onClick={handleSubmitOrder}
+                {submitError && <p role="alert" className="mb-3 rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger-dark">{submitError}</p>}
+                <button
+                  onClick={handleSubmitOrder}
+                  aria-busy={isSubmitting}
                 disabled={isSubmitting || cartItems.length === 0}
                 className="w-full h-11 rounded-xl bg-brand-primary text-white text-xs font-bold hover:bg-brand-primary-dark transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >

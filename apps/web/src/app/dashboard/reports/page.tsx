@@ -121,7 +121,7 @@ export default function ProfitLossPage() {
   const handleExportCSV = () => {
     const monthName = months[filterMonth];
     const header = [
-      `LAPORAN KEUANGAN & LABA RUGI - NUSAKASIR`,
+      `LAPORAN KEUANGAN & LABA RUGI - STACKPLUS POS`,
       `Periode: ${monthName} ${filterYear}`,
       "",
       "--- RINGKASAN FINANSIAL ---",
@@ -163,10 +163,10 @@ export default function ProfitLossPage() {
       <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-            Laporan Finansial & HPP Riil
+              Laporan penjualan & HPP
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Analisis profitabilitas POS berbasis Bill of Materials (BOM) & arus kas belanja supplier.
+              Tinjau omzet, biaya bahan baku dari resep, dan arus kas belanja pemasok pada periode pilihan.
           </p>
         </div>
 
@@ -255,7 +255,7 @@ export default function ProfitLossPage() {
             <div className="rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-medium text-brand-ink-muted">Laba Kotor POS</span>
-                <span className="flex size-8 items-center justify-center rounded-md bg-primary-soft text-brand-primary">
+                  <span className="flex size-8 items-center justify-center rounded-md bg-brand-surface-alt text-brand-ink">
                   <Percent size={16} aria-hidden="true" />
                 </span>
               </div>
@@ -286,31 +286,31 @@ export default function ProfitLossPage() {
 
           {/* Baris 2: Kartu Laba Bersih */}
           <div
-            className={`rounded-xl border p-5 shadow-xs text-white ${
+              className={`rounded-2xl border bg-brand-surface p-5 text-brand-ink ${
               report.labaBersih >= 0
-                ? "border-brand-primary bg-brand-primary"
-                : "border-danger bg-danger"
+                  ? "border-brand-line"
+                  : "border-danger"
             }`}
           >
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-medium text-white/80">Laba Bersih Operasional Periode Ini</span>
-              <span className="flex size-8 items-center justify-center rounded-md bg-white/20 text-white">
+                <span className="text-sm font-medium text-brand-ink">Laba Bersih Operasional Periode Ini</span>
+                <span className="flex size-8 items-center justify-center rounded-md bg-brand-surface-alt text-brand-ink">
                 <DollarSign size={16} aria-hidden="true" />
               </span>
             </div>
-            <p className="text-3xl font-bold tracking-tight tabular-nums">
+              <p className={`text-3xl font-semibold tracking-tight tabular-nums ${report.labaBersih >= 0 ? "text-brand-ink-dark" : "text-danger"}`}>
               {formatRp(report.labaBersih)}
             </p>
-            <p className="mt-2 text-xs text-white/85">
+              <p className="mt-2 text-sm text-brand-ink-muted">
               {report.labaBersih >= 0
-                ? "Arus kas surplus — total pendapatan penjualan melampaui seluruh belanja bahan baku."
-                : "Arus kas defisit — belanja bahan baku melebihi pendapatan penjualan pada periode ini."}
+                ? "Arus kas surplus: total pendapatan penjualan melampaui seluruh belanja bahan baku."
+                : "Arus kas defisit: belanja bahan baku melebihi pendapatan penjualan pada periode ini."}
             </p>
           </div>
 
           {/* Baris 3: Tabel Menu Terlaris & Margin Profitabilitas */}
           <div className="rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs">
-            <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Award size={18} className="text-brand-primary" aria-hidden="true" />
                 <h2 className="text-sm font-bold text-brand-ink-dark">
@@ -327,7 +327,7 @@ export default function ProfitLossPage() {
                 Belum ada transaksi menu yang tercatat pada periode ini.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+                <div role="region" aria-label="Tabel menu terlaris dan profitabilitas" tabIndex={0} className="overflow-x-auto">
                 <table className="data-table">
                   <caption className="sr-only">Menu terlaris dan profitabilitas pada periode terpilih</caption>
                   <thead className="border-b border-brand-line text-[11px] font-semibold text-brand-ink-muted uppercase">

@@ -120,10 +120,10 @@ export default function CashierAuditPage() {
       <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark">
-            Audit Kasir &amp; Pencegahan Fraud
+              Audit kasir &amp; persetujuan manager
           </h1>
           <p className="text-xs text-brand-ink-muted mt-1">
-            Pantau rasio void, selisih kas shift, diskon manual, serta kelola PIN Approval Supervisor.
+              Tinjau pembatalan transaksi, selisih kas, dan diskon manual. Kelola PIN untuk persetujuan manager.
           </p>
         </div>
         <Button
@@ -207,8 +207,9 @@ export default function CashierAuditPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+              <div role="region" aria-label="Tabel audit transaksi dan selisih kas per kasir" tabIndex={0} className="overflow-x-auto">
               <table className="data-table">
+                  <caption className="sr-only">Pesanan, pembatalan, selisih kas, diskon, dan hasil audit setiap kasir</caption>
                 <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                   <tr>
                     <th className="py-3 px-4">Nama Kasir</th>
@@ -276,7 +277,7 @@ export default function CashierAuditPage() {
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <ShieldCheck size={12} />
-                            Aman
+                              Dalam ambang
                           </span>
                         )}
                       </td>

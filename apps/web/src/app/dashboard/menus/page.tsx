@@ -271,7 +271,7 @@ export default function MenusPage() {
             Daftar Menu &amp; Resep
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Kelola katalog produk outlet, status ketersediaan, dan takaran komposisi bahan baku (BOM).
+            Atur menu, harga jual, ketersediaan, dan takaran bahan untuk setiap resep.
           </p>
         </div>
 
@@ -288,7 +288,8 @@ export default function MenusPage() {
       <div className="workspace-toolbar">
         <div className="min-w-0 flex-1 sm:max-w-sm"><label htmlFor="menu-search" className="mb-1.5 block text-sm font-medium">Cari menu</label><Input id="menu-search" type="search" placeholder="Nama menu" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
         <div><label htmlFor="menu-category-filter" className="mb-1.5 block text-sm font-medium">Kategori</label><select id="menu-category-filter" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="h-10 rounded-md border border-brand-line-strong bg-brand-surface px-3 text-sm"><option value="">Semua kategori</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.nama_kategori}</option>)}</select></div>
-        <p className="self-center text-sm text-brand-ink-muted sm:ml-auto">{filteredMenus.length} dari {menus.length} menu</p>
+        {(search || categoryFilter) && <button type="button" onClick={() => { setSearch(""); setCategoryFilter(""); }} className="min-h-11 rounded-lg px-3 text-sm font-medium text-brand-primary hover:bg-brand-primary-soft">Hapus filter</button>}
+        <p role="status" className="self-center text-sm text-brand-ink-muted sm:ml-auto">{isLoading ? "Memuat menu..." : loadError ? "Jumlah menu belum tersedia" : `${filteredMenus.length} dari ${menus.length} menu`}</p>
       </div>
 
       {/* Grid Katalog Menu */}
@@ -317,21 +318,22 @@ export default function MenusPage() {
                     onClick={() => handleToggleStatus(menu)}
                     title="Klik untuk mengubah status ketersediaan"
                     aria-pressed={menu.status}
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                    aria-label={`${menu.nama}: ${menu.status ? "tersedia, tandai habis" : "habis, tandai tersedia"}`}
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                       menu.status
                         ? "bg-success-soft text-success hover:bg-success/20"
                         : "bg-danger-soft text-danger hover:bg-danger/20"
                     }`}
                   >
                     <Power size={11} aria-hidden="true" />
-                    <span>{menu.status ? "Tersedia" : "Habis (86'd)"}</span>
+                    <span>{menu.status ? "Tersedia" : "Habis"}</span>
                   </button>
                 </div>
 
-                <h2 className="text-base font-semibold text-brand-ink-dark line-clamp-1">
+                <h2 className="break-words text-base font-semibold text-brand-ink-dark">
                   {menu.nama}
                 </h2>
-                <p className="mt-1 text-base font-bold text-brand-primary tabular-nums">
+                <p className="mt-1 text-lg font-semibold text-brand-ink-dark tabular-nums">
                   {formatRupiah(menu.harga_jual)}
                 </p>
               </div>
@@ -343,7 +345,7 @@ export default function MenusPage() {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary transition-colors hover:text-brand-primary-dark"
                 >
                   <BookOpen size={14} aria-hidden="true" />
-                  <span>Resep (BOM)</span>
+                  <span>Atur resep</span>
                 </button>
 
                 <div className="flex items-center gap-1">
@@ -514,7 +516,7 @@ export default function MenusPage() {
             {/* Modal Content */}
             <div className="flex-1 overflow-y-auto p-5">
               {/* Card Estimasi HPP */}
-              <div className="mb-5 flex items-center justify-between rounded-xl border border-brand-line bg-brand-surface-alt p-4">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-line bg-brand-surface-alt p-4">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-9 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-primary">
                     <Calculator size={18} aria-hidden="true" />
@@ -542,9 +544,9 @@ export default function MenusPage() {
               {/* Form Tambah Bahan */}
               <form onSubmit={handleAddRecipe} className="mb-6 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-xs">
                 <p className="mb-3 text-xs font-semibold text-brand-ink-dark">Tambah Komposisi Bahan</p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px_auto]">
+                <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_120px_auto]">
                   <div>
-                    <label htmlFor="ingredientSelect" className="sr-only">
+                    <label htmlFor="ingredientSelect" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">
                       Bahan Baku
                     </label>
                     <select
@@ -563,7 +565,7 @@ export default function MenusPage() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="takaranInput" className="sr-only">
+                    <label htmlFor="takaranInput" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">
                       Takaran
                     </label>
                     <Input

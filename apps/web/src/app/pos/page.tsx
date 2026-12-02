@@ -189,7 +189,7 @@ export default function POSPage() {
 
   // Pengaturan Tenant
   const [tenantInfo, setTenantInfo] = useState<TenantInfo>({
-    nama_bisnis: "NusaKasir",
+    nama_bisnis: "StackPlus POS",
     alamat: "",
     no_hp: "",
     pajak_persen: 11,
@@ -295,7 +295,7 @@ export default function POSPage() {
     api.get("/settings").then((res) => {
       if (res.data) {
         setTenantInfo({
-          nama_bisnis: res.data.nama_bisnis || "NusaKasir",
+          nama_bisnis: res.data.nama_bisnis || "StackPlus POS",
           alamat: res.data.alamat || "",
           no_hp: res.data.no_hp || "",
           pajak_persen: res.data.pajak_persen !== undefined ? res.data.pajak_persen : 11,
@@ -958,7 +958,7 @@ export default function POSPage() {
         {orderType === "DINE_IN" && (
           <div className="flex items-center gap-2">
             <div className="flex-1">
-              <label htmlFor="tableSelect" className="sr-only">
+              <label htmlFor="tableSelect" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">
                 Pilih Meja
               </label>
               <Select
@@ -996,6 +996,8 @@ export default function POSPage() {
           <button
             type="button"
             onClick={() => setIsCustomerExpanded(!isCustomerExpanded)}
+            aria-expanded={isCustomerExpanded}
+            aria-controls="pos-customer-fields"
             className="flex min-h-9 w-full items-center justify-between text-xs font-medium text-brand-ink-muted hover:text-brand-ink-dark"
           >
             <span className="flex items-center gap-1.5">
@@ -1010,13 +1012,14 @@ export default function POSPage() {
           </button>
 
           {isCustomerExpanded && (
-            <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-brand-line bg-brand-background p-2.5">
+            <div id="pos-customer-fields" className="mt-2 grid grid-cols-1 gap-3 rounded-xl border border-brand-line bg-brand-background p-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="customerNameInput" className="sr-only">
+                <label htmlFor="customerNameInput" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">
                   Nama Pelanggan
                 </label>
                 <Input
                   id="customerNameInput"
+                  autoComplete="name"
                   type="text"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
@@ -1025,11 +1028,12 @@ export default function POSPage() {
                 />
               </div>
               <div>
-                <label htmlFor="customerPhoneInput" className="sr-only">
+                <label htmlFor="customerPhoneInput" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">
                   No WhatsApp
                 </label>
                 <Input
                   id="customerPhoneInput"
+                  autoComplete="tel"
                   type="tel"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
@@ -1038,7 +1042,7 @@ export default function POSPage() {
                 />
               </div>
 
-              <div className="col-span-2 space-y-1.5 border-t border-brand-line pt-2">
+              <div className="space-y-1.5 border-t border-brand-line pt-2 sm:col-span-2">
                 <label className="flex items-center gap-2 text-xs text-brand-ink-dark">
                   <input
                     type="checkbox"
@@ -1046,7 +1050,7 @@ export default function POSPage() {
                     onChange={(e) => setMarketingConsent(e.target.checked)}
                     className="size-4 rounded border-brand-line-strong text-brand-primary"
                   />
-                  <span>Setuju terima promo WhatsApp (Opt-in)</span>
+                  <span>Pelanggan setuju menerima promo WhatsApp</span>
                 </label>
 
                 {estimatedStamps > 0 && (
@@ -1067,7 +1071,7 @@ export default function POSPage() {
           <EmptyState
             icon={<ShoppingCart size={24} aria-hidden="true" />}
             title="Keranjang kosong"
-            description="Sentuh item menu di sebelah kiri untuk mulai mencatat pesanan."
+            description="Tambahkan menu dari katalog untuk mulai mencatat pesanan."
           />
         ) : (
           cart.map((item) => (
@@ -1451,6 +1455,7 @@ export default function POSPage() {
               <button
                 type="button"
                 onClick={() => setSelectedCategory("ALL")}
+                aria-pressed={selectedCategory === "ALL"}
                 className={`inline-flex h-9 shrink-0 items-center rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                   selectedCategory === "ALL"
                     ? "bg-brand-primary text-white"
@@ -1464,6 +1469,7 @@ export default function POSPage() {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
+                  aria-pressed={selectedCategory === cat.id}
                   className={`inline-flex h-9 shrink-0 items-center rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                     selectedCategory === cat.id
                       ? "bg-brand-primary text-white"

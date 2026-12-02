@@ -102,7 +102,7 @@ export default function CategoriesPage() {
             Kategori Menu
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Kelola pengelompokan produk untuk memudahkan navigasi pada layar kasir.
+            Kelompokkan menu agar kasir lebih mudah menemukan pesanan pelanggan.
           </p>
         </div>
 
@@ -135,18 +135,18 @@ export default function CategoriesPage() {
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="flex items-center justify-between px-5 py-3.5 transition-colors duration-150 hover:bg-brand-surface-alt/50"
+                className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-brand-surface-alt/50 sm:px-5"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex size-8 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-primary">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-surface-alt text-brand-ink-muted">
                     <FolderTree size={16} aria-hidden="true" />
                   </span>
-                  <span className="text-sm font-medium text-brand-ink-dark">
+                  <span className="min-w-0 break-words text-sm font-medium text-brand-ink-dark">
                     {cat.nama_kategori}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => openEditModal(cat)}

@@ -222,10 +222,10 @@ export default function StockOpnamePage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <ClipboardCheck className="w-7 h-7 text-indigo-600" />
-            Stok Opname via HP / Tablet
+            Hitung Stok Fisik
           </h1>
           <p className="text-sm text-neutral-500 mt-1">
-            Hitung fisik stok bahan di gudang secara real-time & rekonsiliasi selisih sistem (Khusus Owner/Manager).
+            Catat jumlah bahan yang ada di gudang, lalu sesuaikan selisih dengan stok sistem.
           </p>
         </div>
 
@@ -269,7 +269,7 @@ export default function StockOpnamePage() {
               </p>
               {confirmResult.discrepancies.length === 0 ? (
                 <p className="text-sm text-neutral-500 italic">
-                  Sempurna! Tidak ada selisih antara hitungan fisik dengan sistem.
+                  Hitungan fisik sesuai dengan stok sistem. Tidak ada penyesuaian stok.
                 </p>
               ) : (
                 <div className="border border-brand-line rounded-lg overflow-x-auto bg-brand-surface">
@@ -286,14 +286,14 @@ export default function StockOpnamePage() {
                       {confirmResult.discrepancies.map((d) => (
                         <tr key={d.ingredientId}>
                           <td className="p-3 font-medium text-neutral-800">{d.nama}</td>
-                          <td className="p-3 text-right font-mono text-neutral-600">
+                          <td className="p-3 text-right tabular-nums text-neutral-600">
                             {d.systemQty}
                           </td>
-                          <td className="p-3 text-right font-mono font-medium text-neutral-900">
+                          <td className="p-3 text-right tabular-nums font-medium text-neutral-900">
                             {d.physicalQty}
                           </td>
                           <td
-                            className={`p-3 text-right font-mono font-bold ${
+                            className={`p-3 text-right tabular-nums font-semibold ${
                               d.delta < 0 ? "text-rose-600" : "text-emerald-600"
                             }`}
                           >
@@ -355,8 +355,11 @@ export default function StockOpnamePage() {
           </CardHeader>
           <CardContent className="p-4 sm:p-6 space-y-4">
             <div className="relative">
-              <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
+              <label htmlFor="opname-search" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">Cari bahan yang dihitung</label>
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3 bottom-3.5" aria-hidden="true" />
               <Input
+                id="opname-search"
+                type="search"
                 aria-label="Cari bahan untuk dihitung"
                 placeholder="Cari bahan baku untuk dihitung..."
                 value={search}
@@ -383,14 +386,14 @@ export default function StockOpnamePage() {
                       <h3 className="font-semibold text-brand-ink-dark">{ing.nama}</h3>
                       <p className="text-xs text-neutral-500">
                         Stok di Sistem:{" "}
-                        <span className="font-mono font-medium text-neutral-700">
+                        <span className="tabular-nums font-medium text-neutral-700">
                           {sysQty} {ing.satuan}
                         </span>
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-end justify-between gap-3 sm:justify-end">
+                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-initial">
                         <label htmlFor={`physical-${ing.id}`} className="text-sm text-brand-ink-muted font-medium">
                           Fisik ({ing.satuan}):
                         </label>
@@ -404,14 +407,14 @@ export default function StockOpnamePage() {
                           onChange={(e) =>
                             handleCountChange(ing.id, parseFloat(e.target.value) || 0)
                           }
-                          className="w-28 text-right font-mono font-bold text-neutral-900"
+                          className="w-28 text-right font-semibold text-neutral-900 tabular-nums"
                         />
                       </div>
 
-                      <div className="w-24 text-right">
+                      <div className="min-w-16 pb-3 text-right" aria-live="polite">
                         {diff !== 0 ? (
                           <span
-                            className={`text-xs font-mono font-bold px-2 py-1 rounded-md ${
+                            className={`text-xs tabular-nums font-semibold px-2 py-1 rounded-md ${
                               diff < 0
                                 ? "bg-rose-100 text-rose-700"
                                 : "bg-emerald-100 text-emerald-700"
@@ -441,7 +444,7 @@ export default function StockOpnamePage() {
                 Tidak ada sesi opname yang sedang aktif
               </h3>
               <p className="text-sm text-neutral-500 max-w-md mx-auto mt-1">
-                Tekan tombol di bawah untuk membuka sesi penghitungan fisik stok gudang baru.
+                Mulai sesi untuk mencatat jumlah bahan di gudang. Draf hitungan tersimpan pada browser yang Anda gunakan.
               </p>
             </div>
             <Button

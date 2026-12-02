@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import {
-  UtensilsCrossed,
   Store,
   QrCode,
   Coffee,
@@ -11,7 +10,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "@/lib/axios";
-import { ErrorState } from "@/components/ui/state-views";
+import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface MenuItem {
   id: string;
@@ -93,12 +93,9 @@ export default function PublicMenuCatalogPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-brand-background font-sans p-4">
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-primary-soft text-brand-primary animate-pulse">
-          <UtensilsCrossed size={28} />
-        </div>
-        <p className="mt-4 text-sm font-medium text-brand-ink-dark">Memuat katalog menu publik…</p>
-      </div>
+      <main className="flex min-h-dvh items-center justify-center bg-brand-background p-4">
+        <LoadingState label="Memuat katalog menu..." />
+      </main>
     );
   }
 
@@ -117,7 +114,7 @@ export default function PublicMenuCatalogPage() {
   return (
     <div className="min-h-screen bg-brand-background font-sans text-brand-ink pb-16">
       {/* Header Outlet Hero */}
-      <header className="sticky top-0 z-30 border-b border-brand-line bg-brand-surface/95 backdrop-blur-md px-4 py-3.5 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-brand-line bg-brand-surface px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-lg bg-brand-primary text-white shadow-xs">
@@ -128,16 +125,12 @@ export default function PublicMenuCatalogPage() {
                 {tenant.nama_bisnis}
               </h1>
               <span className="inline-flex items-center gap-1 text-[11px] text-brand-ink-muted">
-                <span>Katalog Menu Digital Publik</span>
+                  <span>Katalog menu</span>
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success">
-              <CheckCircle2 size={12} />
-              <span>Buka Sekarang</span>
-            </span>
           </div>
         </div>
       </header>
@@ -161,12 +154,12 @@ export default function PublicMenuCatalogPage() {
 
       {/* Filter Kategori */}
       <div className="mx-auto max-w-4xl px-4 pt-5 sm:px-6">
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+          <div role="group" aria-label="Filter kategori menu" className="flex gap-2 overflow-x-auto pb-2">
           <button
             type="button"
             onClick={() => setActiveCategory("ALL")}
             aria-pressed={activeCategory === "ALL"}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+            className={`min-h-11 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
               activeCategory === "ALL"
                 ? "bg-brand-primary text-white shadow-xs"
                 : "border border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt"
@@ -183,7 +176,7 @@ export default function PublicMenuCatalogPage() {
                 type="button"
                 onClick={() => setActiveCategory(cat)}
                 aria-pressed={isSelected}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-11 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   isSelected
                     ? "bg-brand-primary text-white shadow-xs"
                     : "border border-brand-line bg-brand-surface text-brand-ink-dark hover:bg-brand-surface-alt"
@@ -201,18 +194,18 @@ export default function PublicMenuCatalogPage() {
         {filteredMenus.length === 0 ? (
           <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-6 text-center">
             <Coffee size={32} className="text-brand-ink-muted mb-2" />
-            <p className="text-sm font-semibold text-brand-ink-dark">Belum ada menu pada kategori ini</p>
-            <p className="mt-1 text-xs text-brand-ink-muted">Pilih kategori lain untuk melihat daftar hidangan.</p>
+              <p className="text-sm font-semibold text-brand-ink-dark">{menus.length === 0 ? "Menu belum tersedia" : "Belum ada menu pada kategori ini"}</p>
+              <p className="mt-1 text-sm text-brand-ink-muted">{menus.length === 0 ? "Minta bantuan staf outlet untuk melihat pilihan menu." : "Pilih kategori lain untuk melihat daftar hidangan."}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredMenus.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col justify-between rounded-xl border border-brand-line bg-brand-surface p-4 shadow-xs transition-colors hover:border-brand-primary"
+                  className="flex min-w-0 flex-col justify-between rounded-2xl border border-brand-line bg-brand-surface p-4"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="text-sm font-bold text-brand-ink-dark leading-snug">
                       {item.nama}
                     </h3>
@@ -250,7 +243,7 @@ export default function PublicMenuCatalogPage() {
                   )}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-brand-line flex items-center justify-between">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brand-line pt-3">
                   <span className="text-sm font-bold text-brand-primary tabular-nums">
                     {formatRp(item.harga_jual)}
                   </span>
@@ -265,10 +258,9 @@ export default function PublicMenuCatalogPage() {
       </main>
 
       {/* Footer Branding */}
-      <footer className="mx-auto mt-12 max-w-4xl px-4 text-center text-xs text-brand-ink-muted sm:px-6">
-        <p>
-          Didukung oleh <span className="font-semibold text-brand-ink-dark">NusaKasir</span> · Solusi POS &amp; Inventory UMKM F&amp;B Nusantara
-        </p>
+      <footer className="mx-auto mt-12 flex max-w-4xl flex-col items-center gap-2 px-4 text-center text-xs text-brand-ink-muted sm:px-6">
+        <BrandLogo variant="light" />
+        <p>Sistem kasir dan inventori bisnis F&amp;B dari StackPlus Studio</p>
       </footer>
     </div>
   );

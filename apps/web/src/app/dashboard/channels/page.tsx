@@ -200,7 +200,7 @@ export default function ChannelsPage() {
             Penjualan per channel
           </h1>
           <p className="text-xs text-brand-ink-muted mt-1">
-            Konfigurasi margin komisi ojek online, harga khusus per platform, dan analisis laba bersih channel.
+              Atur komisi dan harga per platform, lalu bandingkan omzet, HPP, dan laba setiap channel.
           </p>
         </div>
       </div>
@@ -216,7 +216,7 @@ export default function ChannelsPage() {
               : "border-transparent text-brand-ink-muted hover:text-brand-ink"
           }`}
         >
-          Laporan Profit Channel
+            Laporan per channel
         </button>
         <button
           onClick={() => setActiveTab("config")}
@@ -238,7 +238,7 @@ export default function ChannelsPage() {
               : "border-transparent text-brand-ink-muted hover:text-brand-ink"
           }`}
         >
-          Harga Menu Khusus Channel
+            Harga per channel
         </button>
       </div>
 
@@ -271,7 +271,7 @@ export default function ChannelsPage() {
               variant="outline"
               className="h-9 px-3 text-xs ml-auto"
             >
-              Refresh Laporan
+                Muat ulang laporan
             </Button>
           </div>
 
@@ -285,7 +285,7 @@ export default function ChannelsPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {reports.map((item) => (
                 <Card key={item.channel} className="p-5 border border-brand-line bg-brand-surface">
                   <div className="flex items-center justify-between mb-4">
@@ -338,7 +338,7 @@ export default function ChannelsPage() {
       {activeTab === "config" && configError && <ErrorState message={configError} onRetry={fetchConfigs} />}
       {activeTab === "config" && isLoadingConfig && <LoadingState label="Memuat pengaturan komisi..." />}
       {activeTab === "config" && !configError && !isLoadingConfig && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {(["GOFOOD", "GRABFOOD", "SHOPEEFOOD"] as ChannelType[]).map((ch) => {
             const cfg = configs[ch];
             return (
@@ -368,11 +368,12 @@ export default function ChannelsPage() {
                 </p>
 
                 <div>
-                  <label className="block text-xs font-medium text-brand-ink mb-1.5">
+                    <label htmlFor={`commission-${ch}`} className="block text-sm font-medium text-brand-ink mb-1.5">
                     Tarif Komisi Platform (%)
                   </label>
                   <div className="relative">
                     <Input
+                        id={`commission-${ch}`}
                       type="number"
                       step="0.1"
                       min="0"
@@ -393,7 +394,7 @@ export default function ChannelsPage() {
                     <span className="absolute right-3 top-2.5 text-xs text-brand-ink-muted">%</span>
                   </div>
                   <span className="text-[11px] text-brand-ink-muted mt-1 block">
-                    Default industri: 20% (setara {cfg.commissionBps} basis points)
+                      Sesuaikan dengan tarif komisi pada perjanjian platform Anda.
                   </span>
                 </div>
 
@@ -453,7 +454,7 @@ export default function ChannelsPage() {
                 <p className="p-5 text-sm text-brand-ink-muted">Harga belum dapat dimuat. Gunakan Coba lagi untuk melanjutkan.</p>
               ) : menus.length === 0 ? (
                 <EmptyState icon={<Share2 size={24} aria-hidden="true" />} title="Belum ada menu untuk diatur" description="Tambahkan menu di katalog terlebih dahulu, lalu atur harga khusus untuk tiap channel." />
-              ) : <div className="overflow-x-auto">
+                ) : <div role="region" aria-label="Tabel harga khusus menu per channel" tabIndex={0} className="overflow-x-auto">
                 <table className="data-table">
                   <caption className="sr-only">Harga khusus menu per channel</caption>
                   <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">

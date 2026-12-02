@@ -1,29 +1,31 @@
 :root {
-  /* StackPlus Studio UI System V3 Brand Tokens */
-  --brand-primary: #0053F1;
-  --brand-primary-dark: #003CB3;
-  --brand-background: #FCFBF6;
-  --brand-surface: #FDFBF7;
-  --brand-surface-alt: #F6F3EC;
-  --brand-line: #EAE5D9;
-  --brand-ink: #423E3A;
-  --brand-ink-dark: #2A2724;
+  color-scheme: light;
 
-  /* V3 Semantic & Extended Tokens */
-  --brand-primary-soft: #EEF3FE;
-  --brand-ink-muted: #6B665F;
-  --brand-line-strong: #8F897E;
-  --overlay: rgb(42 39 36 / 0.5);
+  --brand-primary: #C84A0C;
+  --brand-primary-dark: #A83B08;
+  --brand-primary-soft: #FFF0E7;
+  --brand-background: #F7F8FA;
+  --brand-surface: #FFFFFF;
+  --brand-surface-alt: #F2F4F7;
+  --brand-line: #E3E6EB;
+  --brand-line-strong: #838B98;
+  --brand-ink: #434750;
+  --brand-ink-dark: #17191E;
+  --brand-ink-muted: #68707D;
+  --brand-inverse: #17181C;
+  --brand-ink-on-inverse: #F7F7F5;
+  --brand-ink-muted-on-inverse: #B7B8BC;
+  --overlay: rgb(16 17 20 / 0.56);
 
-  --success: #15803D;
-  --success-soft: #F0FDF4;
-  --warning: #B45309;
-  --warning-soft: #FFFBEB;
-  --danger: #DC2626;
-  --danger-dark: #B91C1C;
-  --danger-soft: #FEF2F2;
-  --info: #0369A1;
-  --info-soft: #F0F9FF;
+  --success: #247A4A;
+  --success-soft: #E9F6ED;
+  --warning: #A65B0A;
+  --warning-soft: #FFF4DD;
+  --danger: #C43A32;
+  --danger-dark: #9E2D27;
+  --danger-soft: #FCEDEA;
+  --info: #245D8E;
+  --info-soft: #EAF2F8;
 
   /* Sizing Controls */
   --control-height-sm: 36px;
@@ -42,9 +44,9 @@
   --z-critical: 80;
 
   /* Motion */
-  --duration-fast: 100ms;
-  --duration-base: 150ms;
-  --duration-slow: 200ms;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* Hallmark Bridge Tokens */
@@ -68,7 +70,7 @@
   --radius-card: 16px;
   --radius-pill: 9999px;
   --rule-hair: 1px;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-card: 0 8px 24px rgb(23 25 30 / 0.06);
 
   --container: 1280px;
   --gutter: 24px;

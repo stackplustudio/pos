@@ -64,7 +64,7 @@ export default function EditUserPage() {
 
   if (fetching) {
     return (
-      <div className="flex h-56 items-center justify-center font-sans text-xs text-brand-ink-muted">
+        <div role="status" aria-live="polite" aria-busy="true" className="flex min-h-56 items-center justify-center font-sans text-sm text-brand-ink-muted">
         Memuat data pengguna…
       </div>
     );
@@ -72,7 +72,7 @@ export default function EditUserPage() {
 
   return (
     <div className="workspace max-w-2xl font-sans text-brand-ink">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
             Edit Pengguna
@@ -92,8 +92,8 @@ export default function EditUserPage() {
         </Button>
       </div>
 
-      <div className="rounded-xl border border-brand-line bg-brand-surface p-6 shadow-xs">
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="rounded-2xl border border-brand-line bg-brand-surface p-4 sm:p-6">
+        <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-5">
           <div>
             <label
               htmlFor="name"
@@ -105,6 +105,7 @@ export default function EditUserPage() {
               id="name"
               type="text"
               name="name"
+              autoComplete="name"
               required
               value={formData.name}
               onChange={handleChange}
@@ -123,6 +124,7 @@ export default function EditUserPage() {
               id="email"
               type="email"
               name="email"
+              autoComplete="email"
               required
               value={formData.email}
               onChange={handleChange}
@@ -135,15 +137,16 @@ export default function EditUserPage() {
               htmlFor="password"
               className="mb-1.5 block text-xs font-semibold text-brand-ink-dark"
             >
-              Password Baru (Opsional)
+              Kata sandi baru (opsional)
             </label>
             <Input
               id="password"
               type="password"
               name="password"
+              autoComplete="new-password"
               value={formData.password}
               onChange={handleChange}
-              placeholder="Kosongkan bila tidak ingin mengubah password"
+              placeholder="Kosongkan untuk memakai kata sandi saat ini"
               className="h-10 text-xs"
             />
           </div>
@@ -153,7 +156,7 @@ export default function EditUserPage() {
               htmlFor="role"
               className="mb-1.5 block text-xs font-semibold text-brand-ink-dark"
             >
-              Role Akses
+              Hak akses
             </label>
             <select
               id="role"

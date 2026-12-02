@@ -116,16 +116,16 @@ export default function SuperAdminPage() {
 
   return (
     <div className="workspace space-y-6 font-sans text-brand-ink">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="workspace-header">
         <div>
           <div className="flex items-center gap-2">
             <ShieldAlert size={22} className="text-brand-primary" aria-hidden="true" />
             <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-              SaaS Control Center
+                Pengelolaan bisnis
             </h1>
           </div>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Kelola status langganan dan daftarkan tenant bisnis baru di platform NusaKasir.
+              Kelola akses langganan dan daftarkan bisnis beserta akun pemiliknya di StackPlus POS.
           </p>
         </div>
 
@@ -143,7 +143,7 @@ export default function SuperAdminPage() {
 
       {isLoading ? (
         <LoadingState label="Memuat daftar tenant..." />
-      ) : tenants.length === 0 && !loadError ? (
+        ) : loadError ? null : tenants.length === 0 ? (
         <EmptyState
           icon={<Building2 size={24} aria-hidden="true" />}
           title="Belum ada tenant terdaftar"
@@ -157,7 +157,7 @@ export default function SuperAdminPage() {
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-brand-line bg-brand-surface">
-          <div className="flex items-center justify-between border-b border-brand-line bg-brand-surface-alt px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line bg-brand-surface-alt px-5 py-3.5">
             <div className="flex items-center gap-2">
               <Building2 size={16} className="text-brand-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-brand-ink-dark">
@@ -169,7 +169,7 @@ export default function SuperAdminPage() {
             </Badge>
           </div>
 
-          <div className="overflow-x-auto">
+            <div role="region" aria-label="Tabel bisnis dan status langganan" tabIndex={0} className="overflow-x-auto">
             <table className="data-table">
               <thead>
                 <tr className="border-b border-brand-line bg-brand-surface-alt text-xs font-semibold text-brand-ink-muted">
@@ -193,7 +193,7 @@ export default function SuperAdminPage() {
                         <p className="font-semibold text-brand-ink-dark">
                           {tenant.nama_bisnis}
                         </p>
-                        <p className="mt-0.5 font-mono text-xs text-brand-ink-muted">
+                          <p className="mt-0.5 max-w-xs break-all font-mono text-xs text-brand-ink-muted">
                           {tenant.id}
                         </p>
                       </td>

@@ -3,13 +3,14 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-import { ArrowLeft, Eye, EyeOff, ShieldAlert, Store } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Cookies from "js-cookie";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 
 function LoginContent() {
   const router = useRouter();
@@ -90,19 +91,14 @@ function LoginContent() {
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-brand-ink-dark transition-colors hover:text-brand-primary"
+            className="inline-flex min-h-11 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-brand-primary"
           >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-brand-primary text-white">
-              <Store size={20} strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-brand-ink-dark">
-              NusaKasir<span className="text-brand-primary">.</span>
-            </span>
+            <BrandLogo variant="light" priority />
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-ink-muted transition-colors hover:text-brand-primary"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-ink-muted transition-colors hover:text-brand-primary"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Beranda</span>
@@ -121,7 +117,7 @@ function LoginContent() {
               Masuk ke akun outlet
             </h1>
             <p className="mt-1 text-sm text-brand-ink-muted">
-              Gunakan email dan kata sandi yang terdaftar di NusaKasir.
+              Gunakan email dan kata sandi yang terdaftar di StackPlus POS.
             </p>
           </div>
 
@@ -186,6 +182,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((isVisible) => !isVisible)}
+                    aria-pressed={showPassword}
                   aria-label={
                     showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
                   }
@@ -220,6 +217,7 @@ function LoginContent() {
           <button
             type="button"
             onClick={handleGoogleLogin}
+              disabled={isLoading}
             className="inline-flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-lg border border-brand-line-strong bg-brand-surface px-4 text-sm font-medium text-brand-ink-dark transition-colors duration-150 hover:bg-brand-surface-alt"
           >
             <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4 shrink-0">
@@ -249,7 +247,7 @@ function LoginContent() {
               href="/auth/register"
               className="font-semibold text-brand-primary hover:underline"
             >
-              Daftar sekarang
+                Daftarkan outlet
             </Link>
           </p>
         </section>

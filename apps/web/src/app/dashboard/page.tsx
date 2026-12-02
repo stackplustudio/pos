@@ -82,6 +82,7 @@ export default function DashboardPage() {
   const [activeShift, setActiveShift] = useState<ActiveShift | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [metricsAvailable, setMetricsAvailable] = useState(false);
 
   const fetchOwnerOverview = useCallback(async () => {
     setIsLoading(true);
@@ -97,7 +98,9 @@ export default function DashboardPage() {
 
       if (summaryRes.status === "fulfilled") {
         setMetrics(summaryRes.value.data);
+        setMetricsAvailable(true);
       } else {
+        setMetricsAvailable(false);
         setLoadError("Sebagian ringkasan penjualan gagal dimuat.");
       }
       if ([ordersRes, ingredientsRes, marginsRes].some((result) => result.status === "rejected")) {
@@ -189,8 +192,8 @@ export default function DashboardPage() {
             </h1>
             <p className="mt-1 text-sm text-brand-ink-muted">{todayFormatted}</p>
           </div>
-          <Badge variant={activeShift ? "success" : "warning"}>
-            {activeShift ? "Shift kasir aktif" : "Shift belum dibuka"}
+          <Badge variant={!isLoading && activeShift ? "success" : "warning"}>
+            {isLoading ? "Memeriksa shift..." : activeShift ? "Shift kasir aktif" : "Shift belum dibuka"}
           </Badge>
         </div>
 
@@ -312,6 +315,7 @@ export default function DashboardPage() {
       {/* Hierarki KPI: Omzet sebagai fokus utama, Transaksi & Rata-rata sebagai konteks */}
       <section
         aria-label="Performa penjualan hari ini"
+        aria-busy={isLoading}
         className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr_1fr]"
       >
         <div className="rounded-xl border border-brand-line bg-brand-surface p-5">
@@ -322,7 +326,7 @@ export default function DashboardPage() {
             {isLoading ? (
               <span className="inline-block h-9 w-44 animate-pulse rounded bg-brand-surface-alt" />
             ) : (
-              formatRupiah(metrics.omzet)
+              !metricsAvailable ? "Belum tersedia" : formatRupiah(metrics.omzet)
             )}
           </p>
           <p className="mt-2 text-xs text-brand-ink-muted">
@@ -339,7 +343,7 @@ export default function DashboardPage() {
             {isLoading ? (
               <span className="inline-block h-8 w-24 animate-pulse rounded bg-brand-surface-alt" />
             ) : (
-              `${metrics.transaksi} order`
+              !metricsAvailable ? "Belum tersedia" : `${metrics.transaksi} transaksi`
             )}
           </p>
           <Link
@@ -353,14 +357,14 @@ export default function DashboardPage() {
 
         <div className="rounded-xl border border-brand-line bg-brand-surface p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-brand-ink-muted">Rata-rata per order</p>
+            <p className="text-xs font-medium text-brand-ink-muted">Rata-rata per transaksi</p>
             <TrendingUp size={16} className="text-brand-ink-muted" aria-hidden="true" />
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-brand-ink-dark tabular-nums">
             {isLoading ? (
               <span className="inline-block h-8 w-28 animate-pulse rounded bg-brand-surface-alt" />
             ) : (
-              formatRupiah(metrics.rataRata)
+              !metricsAvailable ? "Belum tersedia" : formatRupiah(metrics.rataRata)
             )}
           </p>
           <Link
@@ -377,7 +381,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* Transaksi Terbaru */}
         <section className="rounded-xl border border-brand-line bg-brand-surface">
-          <div className="flex items-center justify-between border-b border-brand-line px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line px-5 py-4">
             <h2 className="text-base font-semibold text-brand-ink-dark">
               Aktivitas Transaksi Terbaru
             </h2>
@@ -398,6 +402,8 @@ export default function DashboardPage() {
                 </div>
               ))}
             </div>
+          ) : loadError && recentOrders.length === 0 ? (
+            <p className="p-5 text-sm text-brand-ink-muted">Riwayat transaksi belum tersedia. Perbarui ringkasan untuk mencoba lagi.</p>
           ) : recentOrders.length === 0 ? (
             <div className="p-5">
               <EmptyState
@@ -419,7 +425,7 @@ export default function DashboardPage() {
               {recentOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -436,7 +442,7 @@ export default function DashboardPage() {
                             : "warning"
                         }
                       >
-                        {order.status}
+                        {({ NEW: "Baru", PROCESSING: "Dimasak", READY: "Siap disajikan", COMPLETED: "Selesai", CANCELLED: "Dibatalkan" } as Record<string, string>)[order.status] || order.status}
                       </Badge>
                     </div>
                     <p className="mt-0.5 text-xs text-brand-ink-muted">
@@ -467,15 +473,15 @@ export default function DashboardPage() {
               <h2 className="text-base font-semibold text-brand-ink-dark">
                 Perlu Perhatian
               </h2>
-              <Badge variant={lowStockItems.length + marginAlerts.length > 0 ? "warning" : "success"} size="sm">
-                {lowStockItems.length + marginAlerts.length} item
+              <Badge variant={isLoading || loadError || lowStockItems.length + marginAlerts.length > 0 ? "warning" : "success"} size="sm">
+                {isLoading ? "Memeriksa..." : loadError ? "Belum terverifikasi" : `${lowStockItems.length + marginAlerts.length} item`}
               </Badge>
             </div>
 
             <div className="divide-y divide-brand-line">
               {isLoading ? <p role="status" className="p-5 text-sm text-brand-ink-muted">Memeriksa stok dan margin...</p> : loadError ? <p className="p-5 text-sm text-brand-ink-muted">Informasi stok dan margin belum dapat dipastikan. Coba perbarui ringkasan.</p> : lowStockItems.length === 0 && marginAlerts.length === 0 ? (
                 <div className="px-5 py-6 text-center text-xs text-brand-ink-muted">
-                  Stok bahan baku dan margin menu dalam kondisi aman.
+                  {loadError ? "Kondisi stok dan margin belum dapat diperiksa. Perbarui ringkasan untuk mencoba lagi." : "Tidak ada peringatan stok atau margin dari data yang tersedia."}
                 </div>
               ) : (
                 <>
@@ -556,7 +562,7 @@ export default function DashboardPage() {
               >
                 <span className="flex items-center gap-2.5">
                   <Package size={16} className="text-brand-primary" aria-hidden="true" />
-                  Cek Inventory &amp; Estimasi Sisa Hari
+                  Periksa stok dan estimasi pemakaian
                 </span>
                 <ArrowRight size={14} className="text-brand-ink-muted" aria-hidden="true" />
               </Link>

@@ -170,11 +170,11 @@ export default function KitchenDisplayPage() {
               <ChefHat size={20} aria-hidden="true" />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-              Kitchen Display (KDS)
+              Antrean Dapur
             </h1>
           </div>
           <p className="mt-1 text-xs text-brand-ink-muted">
-            Monitor antrean pesanan dapur secara real-time untuk koki & barista.
+            Pantau pesanan masuk, urutan memasak, dan pesanan yang siap disajikan.
           </p>
         </div>
 
@@ -185,6 +185,7 @@ export default function KitchenDisplayPage() {
             variant="outline"
             size="sm"
             onClick={() => setSoundEnabled(!soundEnabled)}
+            aria-pressed={soundEnabled}
             className="gap-1.5 text-xs font-medium"
             title={soundEnabled ? "Nonaktifkan suara bel" : "Aktifkan suara bel"}
           >
@@ -214,7 +215,7 @@ export default function KitchenDisplayPage() {
               className={isRefreshing ? "animate-spin text-brand-primary" : ""}
               aria-hidden="true"
             />
-            <span>{isRefreshing ? "Menyinkronkan…" : "Refresh"}</span>
+            <span>{isRefreshing ? "Memperbarui..." : "Perbarui antrean"}</span>
           </Button>
         </div>
       </div>
@@ -292,7 +293,7 @@ export default function KitchenDisplayPage() {
       </div>
 
       {/* Grid Tiket Pesanan Dapur */}
-      {isLoading ? (
+      {loadError && orders.length === 0 ? null : isLoading ? (
         <LoadingState label="Memuat antrean dapur..." />
       ) : displayedOrders.length === 0 ? (
         <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-8 text-center text-brand-ink-muted">
@@ -302,7 +303,7 @@ export default function KitchenDisplayPage() {
           </p>
           <p className="mt-1 text-xs">
             {activeTab === "ACTIVE"
-              ? "Semua pesanan pelanggan telah selesai diproses oleh dapur."
+              ? "Pesanan baru akan muncul di sini setelah dicatat kasir atau dikirim dari meja pelanggan."
               : activeTab === "READY"
               ? "Belum ada pesanan yang berstatus siap disajikan."
               : "Belum ada riwayat pesanan yang diselesaikan."}
@@ -312,8 +313,8 @@ export default function KitchenDisplayPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {displayedOrders.map((order) => {
             const elapsed = getElapsedMinutes(order.createdAt);
-            const isLate = elapsed >= 20;
-            const isWarning = elapsed >= 10 && elapsed < 20;
+            const isLate = activeTab === "ACTIVE" && elapsed >= 20;
+            const isWarning = activeTab === "ACTIVE" && elapsed >= 10 && elapsed < 20;
 
             return (
               <div
@@ -347,7 +348,7 @@ export default function KitchenDisplayPage() {
                     <div
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                         isLate
-                          ? "bg-danger text-white animate-pulse"
+                          ? "bg-danger text-white"
                           : isWarning
                           ? "bg-warning text-white"
                           : "bg-brand-surface text-brand-ink-muted border border-brand-line"
@@ -366,7 +367,7 @@ export default function KitchenDisplayPage() {
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         order.tipe === "DINE_IN"
-                          ? "bg-brand-primary-soft text-brand-primary"
+                          ? "bg-brand-primary-soft text-brand-primary-dark"
                           : "bg-warning-soft text-warning"
                       }`}
                     >
@@ -457,7 +458,7 @@ export default function KitchenDisplayPage() {
                       className="w-full h-9 gap-1.5 text-xs font-semibold bg-brand-primary hover:bg-brand-primary/90 text-white"
                     >
                       <ArrowRight size={14} aria-hidden="true" />
-                      <span>Selesaikan & Sajikan</span>
+                      <span>Tandai sudah disajikan</span>
                     </Button>
                   ) : (
                     <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-success py-1">

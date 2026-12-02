@@ -12,7 +12,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col rounded-xl bg-brand-surface border border-brand-line text-sm text-brand-ink min-w-0",
+        "group/card flex flex-col rounded-2xl bg-brand-surface border border-brand-line text-sm text-brand-ink min-w-0",
         size === "sm" && "p-3",
         size === "default" && "p-0",
         size === "lg" && "p-6 sm:p-8",

@@ -143,17 +143,19 @@ export default function OrdersPage() {
             Riwayat Transaksi
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Pantau seluruh catatan pesanan masuk dari layar POS kasir dan kelola pembatalan (void).
+            Periksa pesanan, pembayaran, dan kasir yang bertugas. Buka detail transaksi sebelum melakukan pembatalan.
           </p>
         </div>
 
         <div className="relative w-full sm:w-64">
+          <label htmlFor="transaction-search" className="mb-1.5 block text-sm font-medium text-brand-ink-dark">Cari transaksi</label>
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-ink-muted"
+            className="absolute left-3 bottom-3.5 text-brand-ink-muted"
             aria-hidden="true"
           />
           <input
+            id="transaction-search"
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -171,13 +173,13 @@ export default function OrdersPage() {
         ) : filteredOrders.length === 0 ? (
           <div className="flex h-56 flex-col items-center justify-center p-6 text-center text-xs text-brand-ink-muted">
             <ReceiptText size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
-            <p className="font-semibold text-brand-ink-dark">Belum ada transaksi</p>
+            <p className="font-semibold text-brand-ink-dark">{searchTerm ? "Transaksi tidak ditemukan" : "Belum ada transaksi"}</p>
             <p className="mt-1 text-brand-ink-muted">
-              {searchTerm ? "Tidak ditemukan transaksi yang cocok." : "Pesanan dari POS kasir akan otomatis tercatat di sini."}
+              {searchTerm ? "Coba ID, nama kasir, atau nomor meja lain." : "Pesanan dari kasir dan meja pelanggan akan tercatat di sini."}
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" role="region" aria-label="Riwayat transaksi, geser untuk melihat semua kolom" tabIndex={0}>
             <table className="data-table">
               <caption className="sr-only">Riwayat transaksi, status pembayaran dan kasir</caption>
               <thead>
@@ -187,7 +189,7 @@ export default function OrdersPage() {
                   <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3">Kasir</th>
                   <th className="px-5 py-3">Metode Bayar</th>
-                  <th className="px-5 py-3">Total Tagihan</th>
+                  <th className="px-5 py-3 text-right">Total Tagihan</th>
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -217,7 +219,7 @@ export default function OrdersPage() {
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                             isCancelled
                               ? "bg-danger-soft text-danger"
-                              : "bg-success-soft text-success"
+                              : order.status === "COMPLETED" ? "bg-success-soft text-success" : "bg-warning-soft text-warning"
                           }`}
                         >
                           {isCancelled ? (
@@ -227,21 +229,21 @@ export default function OrdersPage() {
                             </>
                           ) : (
                             <>
-                              <CheckCircle2 size={10} aria-hidden="true" />
-                              <span>Selesai</span>
+                              {order.status === "COMPLETED" && <CheckCircle2 size={10} aria-hidden="true" />}
+                              <span>{({ NEW: "Baru", PROCESSING: "Dimasak", READY: "Siap disajikan", COMPLETED: "Selesai" } as Record<string, string>)[order.status] || order.status || "Belum tersedia"}</span>
                             </>
                           )}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-brand-ink-dark font-medium">
-                        {order.kasir?.name || "Staff Kasir"}
+                        {order.kasir?.name || "Tidak tercatat"}
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="rounded-md border border-brand-line bg-brand-surface-alt px-2 py-0.5 text-[11px] font-semibold text-brand-ink-dark">
-                          {order.metode_bayar || "TUNAI"}
+                          {order.metode_bayar || "Belum tercatat"}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 font-bold text-brand-primary tabular-nums">
+                      <td className="px-5 py-3.5 text-right font-semibold text-brand-ink-dark tabular-nums">
                         <span className={isCancelled ? "line-through opacity-50" : ""}>
                           {formatRp(order.total)}
                         </span>

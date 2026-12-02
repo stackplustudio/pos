@@ -79,7 +79,7 @@ export default function SuppliersPage() {
             Data Supplier
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Kelola kontak pemasok bahan baku untuk memudahkan proses restock dan pembelian.
+            Simpan kontak pemasok untuk pembelian dan pengisian stok bahan baku.
           </p>
         </div>
 
@@ -104,7 +104,7 @@ export default function SuppliersPage() {
             <p className="mt-1 text-brand-ink-muted">Tambahkan kontak pemasok untuk mempermudah restock bahan.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" role="region" aria-label="Daftar kontak pemasok, geser untuk melihat semua kolom" tabIndex={0}>
             <table className="data-table">
               <caption className="sr-only">Kontak supplier bahan baku</caption>
               <thead>
@@ -124,7 +124,7 @@ export default function SuppliersPage() {
                       {item.nama}
                     </td>
                     <td className="px-5 py-3.5 text-brand-ink-muted">
-                      {item.kontak || "-"}
+                      {item.kontak || "Belum diisi"}
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <ConfirmAction
@@ -177,7 +177,7 @@ export default function SuppliersPage() {
                   required
                   value={formData.nama}
                   onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-                  placeholder="Contoh: Agen Telur Pak Budi"
+                  placeholder="Nama pemasok bahan baku"
                   className="h-10 text-xs"
                 />
               </div>
@@ -194,7 +194,7 @@ export default function SuppliersPage() {
                   type="text"
                   value={formData.kontak}
                   onChange={(e) => setFormData({ ...formData, kontak: e.target.value })}
-                  placeholder="Contoh: 081234567890"
+                  placeholder="Nomor telepon atau kontak lain"
                   className="h-10 text-xs"
                 />
               </div>

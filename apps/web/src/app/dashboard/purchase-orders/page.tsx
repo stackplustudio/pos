@@ -128,10 +128,10 @@ export default function PurchaseOrdersPage() {
       <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-            Purchase Order
+            Pesanan Pembelian
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Catat belanja bahan baku ke supplier dan perbarui stok gudang secara otomatis.
+            Catat pesanan ke pemasok. Stok bahan bertambah setelah barang Anda terima.
           </p>
         </div>
 
@@ -289,54 +289,29 @@ export default function PurchaseOrdersPage() {
                   </p>
                 ) : (
                   items.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <select
-                        required
-                        value={item.ingredientId}
-                        onChange={(e) => updateItem(idx, "ingredientId", e.target.value)}
-                        className="h-9 flex-1 rounded-md border border-brand-line-strong bg-brand-surface px-2.5 text-xs text-brand-ink-dark outline-none"
-                        aria-label={`Pilih Bahan ${idx + 1}`}
-                      >
-                        <option value="">Pilih Bahan</option>
-                        {ingredients.map((ing) => (
-                          <option key={ing.id} value={ing.id}>
-                            {ing.nama} ({ing.satuan})
-                          </option>
-                        ))}
-                      </select>
-
-                      <input
-                        type="number"
-                        step="0.01"
-                        required
-                        min="0.01"
-                        placeholder="Qty"
-                        value={item.qty || ""}
-                        onChange={(e) => updateItem(idx, "qty", parseFloat(e.target.value) || 0)}
-                        className="h-9 w-20 rounded-md border border-brand-line-strong bg-brand-surface px-2 text-xs tabular-nums outline-none"
-                        aria-label="Jumlah Qty"
-                      />
-
-                      <input
-                        type="number"
-                        required
-                        min="0"
-                        placeholder="Harga (Rp)"
-                        value={item.harga_satuan || ""}
-                        onChange={(e) => updateItem(idx, "harga_satuan", parseInt(e.target.value, 10) || 0)}
-                        className="h-9 w-28 rounded-md border border-brand-line-strong bg-brand-surface px-2 text-xs tabular-nums outline-none"
-                        aria-label="Harga Satuan"
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() => setItems(items.filter((_, i) => i !== idx))}
-                        className="inline-flex size-8 items-center justify-center rounded text-danger hover:bg-danger-soft"
-                        aria-label="Hapus item baris ini"
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
+                    <fieldset key={idx} className="grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-brand-line bg-brand-surface p-3">
+                      <legend className="px-1 text-xs font-semibold text-brand-ink-muted">Bahan {idx + 1}</legend>
+                      <div className="col-span-2 min-w-0">
+                        <label htmlFor={`po-ingredient-${idx}`} className="mb-1.5 block text-sm font-medium text-brand-ink-dark">Bahan baku</label>
+                        <select id={`po-ingredient-${idx}`} required value={item.ingredientId} onChange={(e) => updateItem(idx, "ingredientId", e.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-brand-line-strong bg-brand-surface px-3 text-sm text-brand-ink-dark focus-visible:ring-2 focus-visible:ring-brand-primary">
+                          <option value="">Pilih bahan</option>
+                          {ingredients.map((ing) => (
+                            <option key={ing.id} value={ing.id}>{ing.nama} ({ing.satuan})</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`po-qty-${idx}`} className="mb-1.5 block text-sm font-medium text-brand-ink-dark">Jumlah</label>
+                        <input id={`po-qty-${idx}`} type="number" step="0.01" required min="0.01" value={item.qty || ""} onChange={(e) => updateItem(idx, "qty", parseFloat(e.target.value) || 0)} className="min-h-11 w-full min-w-0 rounded-lg border border-brand-line-strong bg-brand-surface px-3 text-sm text-right tabular-nums focus-visible:ring-2 focus-visible:ring-brand-primary" />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`po-price-${idx}`} className="mb-1.5 block text-sm font-medium text-brand-ink-dark">Harga satuan (Rp)</label>
+                        <input id={`po-price-${idx}`} type="number" required min="0" value={item.harga_satuan || ""} onChange={(e) => updateItem(idx, "harga_satuan", parseInt(e.target.value, 10) || 0)} className="min-h-11 w-full min-w-0 rounded-lg border border-brand-line-strong bg-brand-surface px-3 text-sm text-right tabular-nums focus-visible:ring-2 focus-visible:ring-brand-primary" />
+                      </div>
+                      <button type="button" onClick={() => setItems(items.filter((_, i) => i !== idx))} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-danger hover:bg-danger-soft" aria-label={`Hapus bahan ${idx + 1} dari pesanan`}>
+                        <Trash2 size={16} aria-hidden="true" /> Hapus bahan
                       </button>
-                    </div>
+                    </fieldset>
                   ))
                 )}
               </div>

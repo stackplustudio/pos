@@ -1,2 +1,2 @@
-export const metadata = { title: "Daftar outlet · NusaKasir" };
+export const metadata = { title: "Daftar Outlet | StackPlus POS" };
 export default function Layout({ children }: { children: React.ReactNode }) { return children; }

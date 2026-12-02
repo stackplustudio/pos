@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
-import { ArrowLeft, Eye, EyeOff, ShieldAlert, Store } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Cookies from "js-cookie";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export default function RegisterPage() {
       Cookies.set("token", response.data.access_token, { expires: 1 });
       localStorage.setItem("user", JSON.stringify(response.data.user));
 
-      toast.success("Registrasi berhasil! Selamat datang di NusaKasir.");
+      toast.success("Registrasi berhasil! Selamat datang di StackPlus POS.");
       router.push("/dashboard");
     } catch (error: unknown) {
       if (axios.isAxiosError(error) && !error.response) {
@@ -70,19 +71,14 @@ export default function RegisterPage() {
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-brand-ink-dark transition-colors hover:text-brand-primary"
+            className="inline-flex min-h-11 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-brand-primary"
           >
-            <span className="flex size-9 items-center justify-center rounded-lg bg-brand-primary text-white">
-              <Store size={20} strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-brand-ink-dark">
-              NusaKasir<span className="text-brand-primary">.</span>
-            </span>
+            <BrandLogo variant="light" priority />
           </Link>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-ink-muted transition-colors hover:text-brand-primary"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-ink-muted transition-colors hover:text-brand-primary"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Beranda</span>
@@ -129,6 +125,8 @@ export default function RegisterPage() {
               </label>
               <Input
                 id="namaPemilik"
+                  name="name"
+                  autoComplete="name"
                 type="text"
                 required
                 placeholder="Nama lengkap Anda"
@@ -147,9 +145,11 @@ export default function RegisterPage() {
               </label>
               <Input
                 id="namaBisnis"
+                  name="organization"
+                  autoComplete="organization"
                 type="text"
                 required
-                placeholder="Contoh: Kedai Kopi Senja"
+                  placeholder="Nama outlet Anda"
                 value={formData.nama_bisnis}
                 onChange={(e) =>
                   setFormData({ ...formData, nama_bisnis: e.target.value })
@@ -168,6 +168,8 @@ export default function RegisterPage() {
                 </label>
                 <Input
                   id="emailRegister"
+                    name="email"
+                    autoComplete="email"
                   type="email"
                   required
                   placeholder="nama@bisnis.com"
@@ -188,8 +190,10 @@ export default function RegisterPage() {
                 </label>
                 <Input
                   id="noHpRegister"
+                    name="tel"
+                    autoComplete="tel"
                   type="tel"
-                  placeholder="08123456789"
+                    placeholder="Nomor WhatsApp aktif"
                   value={formData.no_hp}
                   onChange={(e) =>
                     setFormData({ ...formData, no_hp: e.target.value })
@@ -209,6 +213,8 @@ export default function RegisterPage() {
               <div className="relative">
                 <Input
                   id="passwordRegister"
+                    name="password"
+                    autoComplete="new-password"
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={6}
@@ -222,6 +228,7 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                    aria-pressed={showPassword}
                   aria-label={
                     showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
                   }
@@ -243,7 +250,7 @@ export default function RegisterPage() {
               aria-busy={isLoading}
               className="w-full"
             >
-              {isLoading ? "Mendaftarkan bisnis..." : "Daftar akun bisnis"}
+                {isLoading ? "Mendaftarkan outlet..." : "Buat akun outlet"}
             </Button>
           </form>
 
@@ -256,6 +263,7 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={handleGoogleAuth}
+              disabled={isLoading}
             className="inline-flex h-11 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-lg border border-brand-line-strong bg-brand-surface px-4 text-sm font-medium text-brand-ink-dark transition-colors duration-150 hover:bg-brand-surface-alt"
           >
             <svg aria-hidden="true" viewBox="0 0 48 48" className="size-4 shrink-0">
@@ -285,7 +293,7 @@ export default function RegisterPage() {
               href="/auth/login"
               className="font-semibold text-brand-primary hover:underline"
             >
-              Masuk di sini
+                Masuk ke akun outlet
             </Link>
           </p>
         </section>
