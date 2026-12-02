@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Memproses login · NusaKasir" };
+export const metadata: Metadata = { title: "Memproses Login | StackPlus POS" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

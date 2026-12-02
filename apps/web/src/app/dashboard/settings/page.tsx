@@ -81,7 +81,7 @@ export default function SettingsPage() {
     );
   }
 
-  if (loadError) return <ErrorState message={loadError} onRetry={fetchProfile} />;
+  if (loadError) return <section className="workspace max-w-5xl space-y-6"><h1 className="text-2xl font-semibold text-brand-ink-dark">Pengaturan outlet</h1><ErrorState message={loadError} onRetry={fetchProfile} /></section>;
 
   return (
     <div className="workspace max-w-5xl font-sans text-brand-ink">
@@ -97,8 +97,8 @@ export default function SettingsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Form Pengaturan Kiri (2 Kolom) */}
         <div className="lg:col-span-2">
-          <div className="rounded-xl border border-brand-line bg-brand-surface p-6 shadow-xs">
-            <form onSubmit={handleSave} className="space-y-5">
+            <div className="rounded-2xl border border-brand-line bg-brand-surface p-4 sm:p-6">
+              <form onSubmit={handleSave} aria-busy={isSaving} className="space-y-5">
               {/* Bagian 1: Identitas Bisnis */}
               <div>
                 <h2 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-ink-muted">
@@ -115,6 +115,7 @@ export default function SettingsPage() {
                   <Input
                     id="namaBisnis"
                     type="text"
+                      autoComplete="organization"
                     required
                     value={formData.nama_bisnis}
                     onChange={(e) => setFormData({ ...formData, nama_bisnis: e.target.value })}
@@ -135,7 +136,8 @@ export default function SettingsPage() {
                   </label>
                   <Input
                     id="noHp"
-                    type="text"
+                      type="tel"
+                      autoComplete="tel"
                     value={formData.no_hp}
                     onChange={(e) => setFormData({ ...formData, no_hp: e.target.value })}
                     className="h-10 text-sm font-medium"
@@ -180,6 +182,7 @@ export default function SettingsPage() {
                 <textarea
                   id="alamatBisnis"
                   rows={2}
+                    autoComplete="street-address"
                   value={formData.alamat}
                   onChange={(e) => setFormData({ ...formData, alamat: e.target.value })}
                   className="w-full rounded-md border border-brand-line-strong bg-brand-surface p-3 text-xs text-brand-ink-dark placeholder:text-brand-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-brand-primary resize-none"
@@ -199,13 +202,14 @@ export default function SettingsPage() {
                     <label className="mb-2 block text-xs font-semibold text-brand-ink-dark">
                       Pilihan Lebar Kertas Struk
                     </label>
-                    <div className="grid grid-cols-2 gap-3">
+                      <div role="group" aria-label="Lebar kertas struk" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, lebar_printer: 58 })}
+                          aria-pressed={formData.lebar_printer === 58}
                         className={`flex flex-col items-center justify-center rounded-lg border p-3 text-center transition-colors whitespace-nowrap ${
                           formData.lebar_printer === 58
-                            ? "border-brand-primary bg-brand-primary-soft text-brand-primary ring-1 ring-brand-primary"
+                            ? "border-brand-primary bg-brand-primary-soft text-brand-primary-dark ring-1 ring-brand-primary"
                             : "border-brand-line bg-brand-surface text-brand-ink hover:bg-brand-surface-alt"
                         }`}
                       >
@@ -218,9 +222,10 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, lebar_printer: 80 })}
+                          aria-pressed={formData.lebar_printer === 80}
                         className={`flex flex-col items-center justify-center rounded-lg border p-3 text-center transition-colors whitespace-nowrap ${
                           formData.lebar_printer === 80
-                            ? "border-brand-primary bg-brand-primary-soft text-brand-primary ring-1 ring-brand-primary"
+                            ? "border-brand-primary bg-brand-primary-soft text-brand-primary-dark ring-1 ring-brand-primary"
                             : "border-brand-line bg-brand-surface text-brand-ink hover:bg-brand-surface-alt"
                         }`}
                       >
@@ -264,7 +269,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="flex justify-end border-t border-brand-line pt-4">
-                <Button type="submit" disabled={isSaving} className="gap-2">
+                  <Button type="submit" disabled={isSaving} aria-busy={isSaving} className="gap-2">
                   <Save size={16} aria-hidden="true" />
                   <span>{isSaving ? "Menyimpan…" : "Simpan Pengaturan"}</span>
                 </Button>
@@ -280,19 +285,20 @@ export default function SettingsPage() {
               <span className="text-xs font-bold uppercase tracking-wider text-brand-ink-muted">
                 Pratinjau Struk Kasir
               </span>
-              <span className="rounded bg-brand-primary-soft px-2 py-0.5 text-[10px] font-bold text-brand-primary">
+              <span className="rounded bg-brand-primary-soft px-2 py-0.5 text-[10px] font-bold text-brand-primary-dark">
                 {formData.lebar_printer}mm
               </span>
             </div>
 
             {/* Mockup Struk Thermal */}
+              <p className="mb-3 text-xs text-brand-ink-muted">Contoh tampilan cetak. Menu, kasir, dan transaksi di bawah memakai data contoh.</p>
             <div
               className={`mx-auto rounded-lg border border-dashed border-gray-300 bg-white p-4 font-mono text-brand-ink-dark shadow-inner text-center ${
                 formData.lebar_printer === 58 ? "max-w-[240px] text-[11px]" : "max-w-[290px] text-xs"
               }`}
             >
               <h3 className="font-bold text-sm leading-tight">
-                {formData.nama_bisnis || "NusaKasir"}
+                {formData.nama_bisnis || "StackPlus POS"}
               </h3>
               {formData.alamat && (
                 <p className="text-[10px] text-gray-500 leading-tight mt-0.5">{formData.alamat}</p>
@@ -308,7 +314,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex justify-between text-[10px] font-semibold text-gray-700">
                 <span>Dine-In · Meja 03</span>
-                <span>Kasir: Alex</span>
+                  <span>Kasir: Contoh</span>
               </div>
 
               <div className="my-2 border-t border-dashed border-gray-300" />

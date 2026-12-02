@@ -4,12 +4,12 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import {
   CheckCircle2,
-  ShieldCheck,
   AlertCircle,
   XCircle,
 } from "lucide-react";
 import { api } from "@/lib/axios";
 import { ErrorState, LoadingState } from "@/components/ui/state-views";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface ReceiptData {
   order: {
@@ -87,9 +87,9 @@ export default function PublicReceiptPage() {
         <div className="max-w-sm w-full bg-white rounded-2xl p-6 text-center shadow-sm border border-slate-200 space-y-3">
           <AlertCircle className="size-12 text-rose-500 mx-auto" />
           <h1 className="text-lg font-semibold text-brand-ink-dark">Struk tidak tersedia</h1>
-          <ErrorState message={errorMessage} onRetry={loadReceipt} />
-          <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-100">
-            NusaKasir POS · Keamanan &amp; Privasi Transaksi
+            <ErrorState message={errorMessage || "Struk belum tersedia. Coba lagi atau minta tautan struk kepada staf outlet."} onRetry={loadReceipt} />
+          <p className="text-[11px] text-brand-ink-muted pt-2 border-t border-brand-line">
+              Struk digital StackPlus POS
           </p>
         </div>
       </div>
@@ -103,7 +103,7 @@ export default function PublicReceiptPage() {
   return (
     <main className="min-h-dvh bg-brand-background py-8 px-4 flex flex-col items-center justify-center font-sans">
       {/* Paper-receipt Card */}
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div className="w-full max-w-sm bg-brand-surface rounded-2xl border border-brand-line overflow-hidden">
         {/* Top Header */}
         <div className="p-6 text-center border-b border-dashed border-slate-200 space-y-2">
           <div className={`size-12 rounded-full flex items-center justify-center mx-auto ${isCancelled ? "bg-danger-soft text-danger-dark" : "bg-success-soft text-success"}`}>
@@ -112,11 +112,11 @@ export default function PublicReceiptPage() {
           <span className={`text-xs font-medium px-2 py-1 rounded-full ${isCancelled ? "bg-danger-soft text-danger-dark" : "bg-success-soft text-success"}`}>
             {isCancelled ? "Transaksi dibatalkan" : "Transaksi tercatat"}
           </span>
-          <h1 className="text-lg font-extrabold text-slate-800 tracking-tight pt-1">
-            {order.tenant?.nama_bisnis || "Outlet NusaKasir"}
+          <h1 className="text-lg font-extrabold text-brand-ink-dark tracking-tight pt-1">
+            {order.tenant?.nama_bisnis || "Outlet StackPlus POS"}
           </h1>
           <p className="text-[11px] text-slate-400">
-            Struk Resmi Transaksi Digital
+              Struk transaksi digital
           </p>
         </div>
 
@@ -160,13 +160,13 @@ export default function PublicReceiptPage() {
 
         {/* Purchased Items List */}
         <div className="p-5 border-b border-dashed border-slate-200">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            <h2 className="text-sm font-semibold text-brand-ink-dark mb-3">
             Rincian Pesanan
-          </div>
+            </h2>
           <div className="space-y-3">
             {order.orderItems?.map((item, idx) => (
-              <div key={idx} className="flex justify-between items-start text-xs">
-                <div className="space-y-0.5">
+                <div key={idx} className="flex flex-wrap justify-between items-start gap-3 text-sm">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="font-medium text-slate-800">
                     {item.menuItem?.nama || "Item Menu"}
                   </div>
@@ -194,7 +194,7 @@ export default function PublicReceiptPage() {
           {order.pajak !== undefined && <div className="flex justify-between text-sm text-brand-ink-muted"><span>Pajak:</span><span className="tabular-nums">{formatRupiah(order.pajak)}</span></div>}
           <div className="flex justify-between items-center text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-200">
             <span>Total Pembayaran:</span>
-            <span className="text-base text-emerald-700 tabular-nums">
+              <span className="text-lg text-brand-ink-dark tabular-nums">
               {formatRupiah(order.total)}
             </span>
           </div>
@@ -205,17 +205,14 @@ export default function PublicReceiptPage() {
           <p className="italic">
             {order.tenant?.footer_struk || "Terima kasih atas kunjungan Anda!"}
           </p>
-          <div className="flex items-center justify-center gap-1 text-[10px] text-slate-400 pt-3">
-            <ShieldCheck size={13} className="text-emerald-600" />
-            <span>Privasi terlindungi · Tanpa nomor HP pelanggan</span>
-          </div>
+            <p className="pt-3 text-xs text-brand-ink-muted">Simpan tautan ini untuk membuka kembali struk.</p>
         </div>
       </div>
 
       {/* Powered by */}
-      <div className="mt-6 text-center text-xs text-slate-400">
-        Ditenagai oleh{" "}
-        <span className="font-semibold text-slate-600">NusaKasir</span> POS &amp; Inventory UMKM
+      <div className="mt-6 flex flex-col items-center gap-2 text-center text-xs text-brand-ink-muted">
+        <BrandLogo variant="light" />
+        <p>Sistem Kasir &amp; Inventori F&amp;B dari StackPlus Studio</p>
       </div>
     </main>
   );

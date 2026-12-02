@@ -1,157 +1,280 @@
+# StackPlus POS — Design Direction
 
-# DESIGN.md — NusaKasir POS
+Dokumen ini menjadi acuan visual, interaksi, dan copy untuk aplikasi StackPlus POS. Gunakan bersama komponen yang sudah ada; arah desain bukan alasan untuk membuat ulang alur produk yang bekerja.
 
-> **Product:** NusaKasir POS
-> **Product:** StackPlus Studio
-> **Category:** Point of Sale & F&B Inventory Management
-> **Design Direction:** Modern F&B Operations
-> **Target Market:** Indonesian F&B SMEs
-> **Reference:** `docs/ui.md` (UI System V3)
+Audit visual ini memakai gambar berikut sebagai referensi gaya, bukan untuk menyalin merek, konten, atau susunan halaman:
 
----
+![Referensi gaya visual untuk StackPlus POS](./original-6d8c4ad6d535bf227ef7cc6a038eadd4.webp)
 
-## 1. Design Vision
+## 1. Identitas
 
-NusaKasir adalah sistem POS untuk membantu bisnis kuliner menjalankan operasional harian dengan lebih cepat, teratur, dan terkontrol.
+**StackPlus POS terasa modern, tegas, dan mudah dipakai untuk bekerja.** Bahasa visualnya menggabungkan kontras charcoal dan putih, bidang abu-abu dingin yang lembut, aksen oranye yang terukur, sudut panel yang rapi, serta screenshot produk yang nyata. Dashboard tetap menjadi alat operasional; gaya landing page tidak dipaksakan ke alur kasir.
 
-Desain harus merepresentasikan aplikasi operasional bisnis yang praktis dan modern, bukan sekadar dashboard administrasi atau aplikasi kasir konvensional.
+Karakter yang dicari:
 
-Karakter utama:
+- **Precise:** hierarchy jelas, label singkat, angka dan status mudah dipindai.
+- **Inventive:** ada satu keputusan visual yang khas pada setiap layar, bukan tumpukan dekorasi.
+- **Grounded:** visual dan copy berasal dari pekerjaan, data, dan aset StackPlus yang nyata.
+- **Warm:** bahasa manusiawi, bantuan kontekstual, dan empty state yang membantu.
+- **Confident:** primary action terlihat jelas tanpa membuat setiap elemen berteriak.
 
-- **Fast:** Mendukung proses transaksi yang cepat dan minim hambatan.
-- **Practical:** Mudah dipahami oleh kasir maupun pemilik usaha.
-- **Reliable:** Memberikan kejelasan informasi transaksi dan stok.
-- **Modern:** Memiliki tampilan SaaS yang profesional dan relevan.
-- **Operational:** Berorientasi pada aktivitas bisnis sehari-hari.
-- **Approachable:** Tidak rumit bagi pengguna UMKM dengan tingkat pengalaman teknologi yang beragam.
+Tiga dial desain untuk menjaga konsistensi:
 
-Prinsip utamanya adalah membuat teknologi bekerja di belakang operasional bisnis, sehingga pengguna dapat lebih fokus melayani pelanggan.
+| Dial   | Nilai | Cara menerapkannya                                                                                |
+| ------ | ----- | ------------------------------------------------------------------------------------------------- |
+| Energy | 2/5   | Gunakan oranye untuk aksi utama dan state terpilih; biarkan data dan ruang putih mendominasi.    |
+| Rhythm | 3/5   | Campurkan section editorial, list, table, dan card sesuai kebutuhan konten. Hindari grid seragam. |
+| Motion | 2/5   | Animasi singkat untuk orientasi dan feedback. Tidak ada autoplay yang mengganggu pekerjaan.       |
 
-## 2. Brand Expression
+## 2. Prinsip utama
 
-NusaKasir harus memiliki identitas visual yang modern, ramah, dan profesional.
+### Content before decoration
 
-Ekspresi visual harus mencerminkan bisnis F&B yang dinamis tanpa membuat aplikasi terlihat seperti aplikasi konsumen atau sekadar website promosi restoran.
+Komposisi mengikuti informasi dan tugas pengguna. Jangan menambahkan section, badge, gradient, atau ilustrasi hanya untuk mengisi ruang. Sebelum memakai teknik visual, tulis tujuan fungsionalnya: hierarchy, grouping, orientation, feedback, atau brand recognition.
 
-Identitas StackPlus tetap menjadi fondasi, sementara karakter NusaKasir dibangun melalui komposisi, hierarki informasi, dan pengalaman operasionalnya.
+### One clear focal point
 
-Arah visual:
+Setiap layar memiliki satu fokus utama. Landing page dapat memakai headline editorial. Dashboard memakai pekerjaan yang perlu dilakukan, seperti approval, transaksi, atau progress. Jangan memberi bobot visual yang sama pada semua card.
 
-- Clean dan modern.
-- Praktis dan komunikatif.
-- Profesional tetapi tidak kaku.
-- Memiliki hierarki visual yang tegas.
-- Mengutamakan keterbacaan dalam aktivitas operasional.
-- Tidak bergantung pada dekorasi untuk menciptakan kesan modern.
+### Real evidence over claims
 
-## 3. Product Experience
+Gunakan project, screenshot, angka, nama, dan testimonial yang benar-benar tersedia. Jangan membuat statistik, logo klien, review, sertifikasi, atau hasil bisnis baru. Jika data belum ada, tampilkan keadaan kosong yang jujur dan arah tindakan yang jelas.
 
-NusaKasir memiliki beberapa konteks penggunaan utama.
+### Consistent tokens, flexible structure
 
-### Cashier & Point of Sale
+Warna, type scale, spacing, border, focus state, dan motion harus konsisten. Layout boleh berubah mengikuti produk. Website agency tidak perlu dipaksakan menjadi layout dashboard, dan dashboard tidak perlu meniru hero marketing.
 
-Ini merupakan pengalaman inti produk.
+### Useful density
 
-Karakter desain:
+Produk operasional boleh padat, tetapi tidak boleh terasa sesak. Kelompokkan informasi berdasarkan keputusan yang dibuat pengguna. Sembunyikan detail sekunder di drawer, disclosure, atau detail view, bukan dengan mengecilkan teks sampai sulit dibaca.
 
-- Mengutamakan kecepatan transaksi.
-- Mudah digunakan melalui layar sentuh.
-- Produk dan kategori mudah ditemukan.
-- Informasi pesanan dan total pembayaran terlihat jelas.
-- Alur penambahan pesanan hingga pembayaran terasa langsung dan intuitif.
-- Mengurangi interaksi yang tidak diperlukan saat melayani pelanggan.
+## 3. Color system
 
-Layar kasir harus menjadi area kerja utama, bukan dashboard yang dipenuhi informasi sekunder.
+Gunakan token berikut sebagai source of truth. Hindari nilai warna baru di tingkat komponen kecuali untuk status semantik yang tercantum di bawah.
 
-### Inventory & Recipe Management
+### Core palette
 
-Pengalaman untuk mengelola produk, bahan baku, dan resep.
+| Token            | Hex         | Peran                                                                  |
+| ---------------- | ----------- | ---------------------------------------------------------------------- |
+| Token                  | Hex         | Peran                                                                  |
+| ---------------------- | ----------- | ---------------------------------------------------------------------- |
+| `brand-background`     | `#F7F8FA`   | Canvas aplikasi dan latar halaman operasional.                        |
+| `brand-surface`        | `#FFFFFF`   | Card, panel, navigation, dan form container.                           |
+| `brand-surface-alt`    | `#F2F4F7`   | Header tabel, toolbar, selected row, dan area pembanding.              |
+| `brand-line`           | `#E3E6EB`   | Border, divider, dan garis tabel.                                      |
+| `brand-line-strong`    | `#838B98`   | Outline kontrol dengan kontras minimal 3:1 pada surface terang.      |
+| `brand-ink`            | `#434750`   | Body copy, metadata, dan label sekunder.                               |
+| `brand-ink-dark`       | `#17191E`   | Heading, value penting, dan teks utama.                                |
+| `brand-primary`        | `#C84A0C`   | CTA utama, route aktif, focus ring, dan highlight yang perlu ditemukan.|
+| `brand-primary-dark`   | `#A83B08`   | Hover atau pressed state CTA.                                          |
+| `brand-primary-soft`   | `#FFF0E7`   | Selected state dan penanda oranye berintensitas rendah.                |
+| `brand-inverse`        | `#17181C`   | Bidang gelap untuk showcase atau CTA publik, bukan canvas dashboard.   |
+| `brand-ink-on-inverse` | `#F7F7F5`   | Heading dan copy pada bidang gelap.                                    |
 
-Karakter desain:
+Dashboard dan alur kasir memakai canvas terang. Charcoal dipakai pada showcase yang memang memerlukan kontras brand; oranye tidak menjadi warna latar besar atau dekorasi berulang.
 
-- Informasi stok mudah dipantau.
-- Hubungan antara produk, resep, dan bahan baku mudah dipahami.
-- Status stok dan kebutuhan restock terlihat jelas.
-- Pengelolaan data tetap terstruktur meskipun jumlah produk dan bahan bertambah.
+### Semantic status colors
 
-### Sales & Business Monitoring
+Status memiliki arti, bukan dekorasi. Gunakan bersama label atau icon, jangan hanya mengandalkan warna.
 
-Pengalaman untuk memantau performa operasional bisnis.
+| Status  | Nilai rekomendasi | Contoh                                          |
+| ------- | ----------------- | ----------------------------------------------- |
+| Success | `#247A4A` / `#E9F6ED` | Saved, paid, approved, completed.               |
+| Warning | `#A65B0A` / `#FFF4DD` | Needs review, approaching limit, pending input. |
+| Danger  | `#C43A32` / `#FCEDEA` | Failed, rejected, destructive confirmation.     |
+| Info    | `#245D8E` / `#EAF2F8` | Informational hint atau system update.          |
 
-Karakter desain:
+Jangan membuat rainbow chart. Dalam satu chart, gunakan satu warna utama, accent untuk pembanding, dan semantic colors hanya untuk status.
 
-- Ringkasan penjualan mudah dipahami.
-- Informasi omzet dan transaksi memiliki prioritas yang jelas.
-- Tren dan aktivitas bisnis mudah dipindai.
-- Peringatan operasional tidak tenggelam dalam informasi lainnya.
+## 4. Typography
 
-### Shift & Outlet Operations
+Gunakan **Inter** melalui variable font yang sudah tersedia pada root layout. Gunakan font yang sama untuk body, heading, tabel, form, dan navigasi agar hirarki terasa konsisten; bedakan level lewat ukuran, weight, dan jarak, bukan dengan menambah keluarga font.
 
-Pengalaman untuk mendukung aktivitas operasional kasir dan outlet.
+| Level           | Ukuran awal                      | Weight   | Penggunaan                                                   |
+| --------------- | -------------------------------- | -------- | ------------------------------------------------------------ |
+| Display         | `clamp(3rem, 7vw, 7rem)`       | 600      | Hero atau halaman campaign dengan satu headline utama.       |
+| Page title      | `clamp(2.5rem, 5vw, 5rem)`     | 600      | Judul halaman publik atau product module.                    |
+| Section title   | `clamp(1.75rem, 3vw, 3.75rem)` | 600      | Pembuka section yang memerlukan hierarchy kuat.              |
+| Card title      | `1.25rem–1.5rem`              | 600      | Nama layanan, plan, atau object utama.                       |
+| Body            | `1rem`                         | 400–500 | Copy yang dibaca terus-menerus. Line-height sekitar `1.6`. |
+| Meta            | `0.75rem–0.875rem`            | 600–700 | Status, category, year, timestamp, dan helper.               |
+| Editorial label | `0.68rem`                      | 700      | Uppercase dengan letter spacing, hanya untuk orientasi.      |
 
-Karakter desain:
+Rules:
 
-- Status aktivitas mudah dikenali.
-- Informasi shift dan transaksi mudah ditelusuri.
-- Konteks outlet terlihat jelas.
-- Aktivitas operasional tidak dibuat lebih rumit dari kebutuhan sebenarnya.
+- Heading memakai tracking sedikit rapat; body memakai line-height lapang.
+- Jangan memakai uppercase untuk paragraph atau kalimat panjang.
+- Satu heading menyampaikan satu gagasan. Hindari headline yang hanya berisi buzzword.
+- Jangan menggunakan monospace sebagai gaya teknologi kecuali data memang berupa kode, ID, atau log.
+- Pastikan wrapping tetap masuk akal pada 320px dan saat font diperbesar.
 
-## 4. Visual Direction
+## 5. Layout dan spacing
 
-### Layout & Composition
+### Marketing and public pages
 
-Komposisi antarmuka harus mengikuti kebutuhan setiap aktivitas.
+- Gunakan canvas maksimum sekitar `1440px`.
+- Padding horizontal: sekitar `20px` pada mobile, `32px` pada tablet, `48px` pada desktop.
+- Gunakan grid 12 kolom hanya ketika hubungan antar kolom memang penting. Section sederhana boleh memakai one-column flow.
+- Variasikan ritme: editorial split, list dengan divider, image frame, dan grid. Jangan membuat semua section menjadi judul tengah lalu card tiga kolom.
+- Background berganti karena fungsi section berbeda, bukan sebagai pola selang-seling otomatis.
+- Untuk halaman showcase, gunakan bidang charcoal sebagai pembuka atau CTA penutup; section informatif tetap terang dengan panel abu-abu dingin.
+- Hero boleh memakai komposisi editorial dan satu screenshot produk di dalam frame device. Jangan menyalin logo, teks, testimonial, statistik, atau struktur section dari gambar referensi.
 
-Layar kasir membutuhkan pendekatan yang berorientasi pada transaksi dan interaksi cepat. Sementara itu, halaman inventori dan laporan membutuhkan pendekatan yang lebih terstruktur untuk membaca dan mengelola informasi.
+### Product applications
 
-Jangan memaksakan seluruh halaman menggunakan pola dashboard yang sama.
+- Utamakan task shell: top bar atau sidebar ringkas, page title, context/filter row, content region, lalu secondary actions.
+- Navigation aktif memakai `primary` atau `accent` secara terukur. Jangan memberi background accent pada seluruh sidebar.
+- Konten data memakai `surface` dan `surface-alt`; canvas tetap memiliki ruang bernapas.
+- Table, kanban, timeline, dan form dipilih berdasarkan pekerjaan pengguna. Jangan memaksa semua data masuk ke card.
+- Saat mobile, table yang tidak dapat direflow harus berada dalam scroll container dengan label yang jelas. Jangan membuat seluruh halaman bocor horizontal.
+- Dashboard memakai warna netral terang agar angka, status, dan pekerjaan utama terbaca lama. Pilih satu aksi primer oranye per kelompok tugas.
 
-### Information Hierarchy
+### Spacing scale
 
-Informasi yang berkaitan langsung dengan transaksi harus memiliki prioritas visual tertinggi.
+Gunakan skala yang konsisten: `4, 8, 12, 16, 24, 32, 48, 64, 96`. Jarak besar membedakan kelompok informasi; jarak kecil mengikat label dengan value. Jangan memberi padding yang sama untuk setiap komponen.
 
-Pengguna harus dapat membedakan dengan cepat:
+## 6. Surfaces, borders, and shape
 
-- Produk dan pesanan.
-- Harga dan total pembayaran.
-- Status transaksi.
-- Kondisi stok.
-- Informasi operasional.
-- Ringkasan performa bisnis.
+- Default card radius: `16px` (`rounded-2xl` pada Tailwind).
+- Radius lebih besar hanya untuk image frame atau hero container yang memang menjadi satu bidang visual.
+- Button, input, dan tab boleh rounded, tetapi tidak semua elemen harus pill.
+- Gunakan border `line` sebagai struktur. Shadow hanya untuk elevasi yang benar-benar diperlukan, seperti popover atau drag target.
+- Hindari glassmorphism, blur, glow, grid background, dan gradient sebagai default. Pakai hanya jika menjelaskan layer, depth, atau fokus tertentu.
+- Warna `accent` dipakai pada detail yang ingin ditemukan mata: focus, progress, selected marker, atau satu bagian headline.
 
-### Cross-Device Experience
+## 7. Iconography
 
-NusaKasir digunakan melalui browser desktop, laptop, tablet kasir, dan perangkat mobile.
+- Gunakan **Lucide React** untuk aksi dan konsep antarmuka: search, filter, edit, calendar, check, upload, menu, dan navigation.
+- Gunakan **react-icons** hanya untuk brand atau social mark yang tidak tersedia di Lucide, seperti Instagram, LinkedIn, dan TikTok.
+- Icon harus memiliki label yang terlihat atau accessible name. Icon-only button wajib memiliki `aria-label` dan target minimal `44px`.
+- Jangan memakai icon sparkle, robot, diamond, atau lightning sebagai hiasan AI tanpa makna produk yang jelas.
+- Jangan mencampur banyak style icon dalam satu control group.
 
-Pengalaman harus menyesuaikan konteks perangkat. Layar kasir perlu nyaman untuk interaksi sentuh, sedangkan halaman pengelolaan dan monitoring harus tetap mudah digunakan pada berbagai ukuran layar.
+## 8. Imagery and assets
 
-## 5. Experience Principles
+Gunakan aset yang sudah dimiliki StackPlus dari `public/images` dan asset brand yang sudah tersedia. Pilih gambar berdasarkan peran:
 
-1. **Speed over Complexity:** Aktivitas transaksi harus cepat dan tidak berbelit.
-2. **Clarity over Decoration:** Informasi operasional harus lebih menonjol daripada ornamen.
-3. **Touch-friendly by Design:** Interaksi kasir harus nyaman digunakan melalui layar sentuh.
-4. **Operational Consistency:** Pengalaman antarfitur harus terasa sebagai satu sistem.
-5. **Visible Feedback:** Setiap tindakan penting harus memberikan respons yang mudah dipahami.
-6. **Data at a Glance:** Informasi penting harus mudah ditemukan dan dipindai.
-7. **Simple for Everyone:** Antarmuka harus dapat dipahami oleh kasir dan pemilik usaha tanpa pengalaman teknis khusus.
+- Foto studio dan tim: trust, process, culture, dan about.
+- Mockup device: project, case study, dan proof of work.
+- Screenshot produk: onboarding atau feature explanation yang benar-benar merepresentasikan produk.
+- Logo: lockup terkontrol, tidak dipakai sebagai dekorasi berulang.
 
-## 6. Design Boundaries
+Rules gambar:
 
-Hindari:
+- Setiap gambar memiliki alt text yang menjelaskan isi atau fungsi, bukan sekadar nama file.
+- Gunakan `object-cover` hanya ketika crop memang disengaja; gunakan `object-contain` untuk logo dan UI screenshot yang perlu utuh.
+- Loading indicator hanya muncul saat gambar benar-benar menunggu. Bila remote image gagal, gunakan fallback lokal yang relevan atau empty state yang jujur.
+- Jangan menampilkan skeleton sebagai product screenshot.
+- Untuk mockup laptop atau device POS, ambil screenshot dari dashboard yang benar-benar ada. Pertahankan rasio dan isi layar dengan `object-contain`; jangan menggambar ulang UI atau mengganti data produk dengan angka klaim.
+- Gunakan data demo atau samarkan identitas pelanggan, outlet, dan transaksi sebelum screenshot dipublikasikan.
+- Jangan menambahkan gambar hanya untuk menutup ruang kosong. Setiap aset baru harus punya fungsi yang jelas dan sumber yang dapat diverifikasi.
 
-- Tampilan dashboard SaaS generik.
-- Layar kasir yang diperlakukan seperti halaman administrasi biasa.
-- Alur transaksi dengan terlalu banyak langkah.
-- Tombol dan kontrol yang tidak nyaman untuk layar sentuh.
-- Penggunaan card secara berlebihan.
-- Dekorasi visual yang mengganggu aktivitas kasir.
-- Animasi yang memperlambat interaksi.
-- Informasi penting yang tersembunyi di balik banyak navigasi.
-- Komposisi seluruh halaman yang monoton.
-- Tampilan yang terlalu ramai atau menyerupai aplikasi promosi F&B.
+## 9. Component patterns for StackPlus products
 
----
+### POS
 
-**Design Statement**
+Optimalkan kecepatan transaksi dan penggunaan touch. Pencarian produk, keranjang, pembayaran, shift, dan feedback stok harus lebih menonjol daripada informasi sekunder. Tombol checkout dan payment memiliki target besar, feedback sukses singkat, dan tidak menggunakan animasi yang menahan alur kasir. Gunakan oranye pada aksi utama dan status aktif, bukan pada setiap kartu atau navigasi.
 
-> NusaKasir is a modern F&B operations platform designed to make daily transactions faster, inventory easier to control, and business performance clearer.
+Screenshot dashboard yang dimasukkan ke mockup laptop harus berasal dari halaman aplikasi aktual. Ambil pada viewport desktop yang representatif, gunakan data demo/sanitized, dan jangan menambahkan card, chart, atau metrik yang tidak tersedia di produk.
+
+## 10. Interaction, loading, and motion
+
+### Card swipe
+
+Gunakan card swipe hanya saat kartu memang merupakan pilihan atau rangkaian yang wajar untuk dibandingkan, seperti team rail, package comparison, portfolio gallery, atau related projects.
+
+- Mobile: horizontal scroll dengan `scroll-snap`, gap yang jelas, dan card pertama terlihat penuh.
+- Desktop: kembali ke grid atau layout yang dapat dipindai tanpa swipe.
+- Beri hint singkat seperti “Swipe to compare packages” hanya pada mobile dan hanya ketika area benar-benar dapat digeser.
+- Semua card tetap dapat dicapai dengan keyboard. Swipe tidak boleh menjadi satu-satunya cara mengakses konten.
+- Jangan autoplay card atau carousel yang memindahkan fokus pengguna.
+
+Preview perangkat landing memakai pengecualian sesuai kebutuhan produk: tiga screenshot dashboard aktual disusun sebagai kartu laptop, tablet, dan ponsel pada semua ukuran layar. Autoplay berinterval 6 detik memiliki kontrol jeda, tidak memindahkan fokus, dan berhenti saat hover, fokus keyboard, tab tersembunyi, atau preview berada di luar viewport. Preferensi reduced motion menonaktifkan autoplay dan transisi; tombol pilihan dan panah tetap tersedia. Swipe manual menghentikan autoplay sampai pengunjung memilih untuk memutarnya lagi.
+
+### Comet outline
+
+Comet outline adalah indikator loading khas StackPlus. Gunakan hanya untuk request atau image yang sedang menunggu:
+
+- image preview yang belum selesai dimuat;
+- fetch package setelah category berubah;
+- route atau data state yang memang belum siap.
+
+Sembunyikan comet segera setelah state `ready`, `error`, atau `empty`. Jangan menampilkan comet pada tab yang tidak melakukan request, pada static content, atau sebagai decoration. Sediakan `role="status"`, `aria-live="polite"`, dan `aria-busy="true"` pada container loading.
+
+### Motion
+
+- Transition default: sekitar `150–300ms`, gunakan untuk perubahan state dan hover.
+- Reveal dipakai dengan hemat untuk membantu orientasi, bukan untuk setiap element.
+- Jangan menggunakan bounce, parallax, spinning icon tanpa arti, atau animasi pada semua card.
+- Hormati `prefers-reduced-motion`. Ketika aktif, hentikan marquee, orbit comet, reveal, dan scroll behavior yang tidak perlu.
+
+## 11. Forms, tables, and state design
+
+### Forms
+
+- Label selalu terlihat dan berada dekat field.
+- Field minimal `44px` tinggi, memiliki focus ring yang jelas, dan tidak bergantung pada placeholder.
+- Validasi ditampilkan dekat field yang bermasalah, dengan bahasa yang memberi langkah perbaikan.
+- Submit state harus membedakan `idle`, `sending`, `success`, dan `error`.
+- Jangan menghapus input pengguna ketika request gagal.
+
+### Tables and filters
+
+- Tampilkan kolom yang membantu keputusan utama terlebih dahulu.
+- Gunakan alignment konsisten untuk angka, tanggal, status, dan action.
+- Filter aktif harus terlihat dan dapat dihapus satu per satu.
+- Empty, loading, error, dan populated state harus memiliki layout yang sengaja dibuat.
+- Pagination, sorting, dan filter harus memiliki accessible name dan state yang bisa dibaca screen reader.
+
+### State copy
+
+Gunakan copy yang spesifik:
+
+- Empty: jelaskan apa yang belum ada dan action berikutnya.
+- Loading: sebutkan apa yang sedang dimuat.
+- Error: jelaskan bahwa request gagal dan berikan retry atau jalur alternatif.
+- Success: jelaskan perubahan yang sudah diterima sistem.
+
+## 12. Copywriting and SEO
+
+- Tulis dengan kata kerja konkret dan sebutkan objeknya.
+- Pertahankan konten bisnis yang benar. Rapikan struktur, grammar, dan hierarchy tanpa mengubah fakta.
+- Hindari “seamless”, “revolutionary”, “next-generation”, “powerful”, “unlock”, dan frasa promosi lain jika tidak menambah informasi.
+- Hindari CTA generik. “Review package scope”, “Book a 30-minute call”, atau “Send project enquiry” lebih jelas daripada “Get Started”.
+- Satu page title, satu H1, lalu H2 berdasarkan kelompok informasi.
+- Metadata, canonical, Open Graph, JSON-LD, dan alt text harus sesuai isi halaman. Jangan memasukkan claim yang tidak muncul di produk.
+- Jika produk ditujukan untuk Indonesia, gunakan Bahasa Indonesia yang natural. Jika interface memakai English, konsistenkan istilah domain dan jangan mencampur bahasa tanpa alasan.
+
+## 13. Accessibility and quality bar
+
+Sebelum selesai, pastikan:
+
+- contrast teks dan control dapat dibaca pada dark dan light surface;
+- focus keyboard terlihat pada semua link, button, tab, input, dan disclosure;
+- target sentuh minimal `44 x 44px` dengan jarak yang cukup;
+- tidak ada horizontal overflow pada 320px, tablet, atau desktop;
+- hover memiliki padanan tap dan tidak menyembunyikan fungsi penting;
+- heading hierarchy dan landmark semantic masuk akal;
+- loading, error, success, dan empty state dapat dipahami tanpa warna saja;
+- reduced motion tetap nyaman;
+- semua aksi benar-benar bekerja atau tidak ditampilkan.
+
+## 14. Anti Slop gate untuk AI
+
+Sebelum menulis UI baru, jawab secara singkat:
+
+1. Apa pekerjaan pengguna di layar ini?
+2. Informasi apa yang harus menjadi fokus pertama?
+3. Mengapa layout, warna, icon, atau motion ini diperlukan?
+4. Data dan copy mana yang menjadi bukti nyata?
+5. Bagaimana layar ini bekerja saat loading, empty, error, mobile, keyboard-only, dan reduced motion?
+
+Tolak hasil yang hanya terdiri dari hero generik, gradient biru-ungu, bento grid, tiga pricing card, badge “AI Powered”, testimonial palsu, statistik rekaan, icon dekoratif, atau section yang dibuat untuk mengisi template. StackPlus boleh memakai teknik tersebut jika konteks produk membutuhkannya dan alasan penggunaannya dapat dijelaskan.
+
+## 15. Implementation reference
+
+Token warna dan kontrol berada di `apps/web/src/app/tokens.css`; mapping Tailwind dan shadcn ada di `apps/web/src/app/globals.css`. Aturan dasar ada di `apps/web/src/app/base.css`, sedangkan anatomi halaman operasional ada di `apps/web/src/app/workspace.css`.
+
+Komponen POS yang menjadi acuan perilaku meliputi `Button`, `Input`, `Card`, `ModalSurface`, `LoadingState`, `ErrorState`, dan `ConfirmAction` di `apps/web/src/components/ui/`.
+
+Saat menambah komponen baru, gunakan token dan pola di atas terlebih dahulu. Buat variasi hanya ketika kebutuhan konten atau task pengguna memang berbeda.

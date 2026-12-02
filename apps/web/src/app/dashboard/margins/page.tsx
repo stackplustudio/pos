@@ -88,10 +88,10 @@ export default function MarginsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <TrendingDown className="w-7 h-7 text-amber-600" />
-            Alert Margin & Saran Harga Jual
+              Margin menu & saran harga
           </h1>
           <p className="text-sm text-neutral-500 mt-1">
-            Deteksi otomatis menu dengan margin turun akibat kenaikan harga beli bahan baku & rekomendasi harga baru.
+              Tinjau menu di bawah target margin dan bandingkan harga jual sebelum menerapkan penyesuaian.
           </p>
         </div>
 
@@ -107,16 +107,16 @@ export default function MarginsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {!isLoading && !loadError && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="border-amber-200 bg-amber-50/40">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-amber-800 font-semibold uppercase tracking-wider">
                 Menu Margin di Bawah Target
               </p>
-              <h3 className="text-2xl font-bold text-amber-950 mt-1 font-mono">
+              <p className="text-2xl font-semibold text-brand-ink-dark mt-1 tabular-nums">
                 {alerts.length} Menu
-              </h3>
+              </p>
               <p className="text-xs text-amber-700 mt-1">
                 Margin aktual lebih rendah dari target minimum yang ditentukan
               </p>
@@ -133,9 +133,9 @@ export default function MarginsPage() {
               <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider">
                 HPP Belum Lengkap
               </p>
-              <h3 className="text-2xl font-bold text-neutral-800 mt-1 font-mono">
+              <p className="text-2xl font-semibold text-brand-ink-dark mt-1 tabular-nums">
                 {incompleteHpp.length} Menu
-              </h3>
+              </p>
               <p className="text-xs text-neutral-500 mt-1">
                 Memiliki bahan resep yang belum dicatat harga beli terakhirnya
               </p>
@@ -145,7 +145,7 @@ export default function MarginsPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </div>}
 
       {/* Margin Alerts List */}
       <Card>
@@ -159,14 +159,15 @@ export default function MarginsPage() {
           {isLoading ? <LoadingState label="Memeriksa margin menu..." /> : loadError ? <p className="p-5 text-sm text-brand-ink-muted">Kondisi margin belum dapat dipastikan.</p> : alerts.length === 0 ? (
             <div className="text-center py-12">
               <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
-              <h4 className="font-semibold text-neutral-800">Semua Margin Sehat!</h4>
+                <h2 className="font-semibold text-neutral-800">Tidak ada menu di bawah target margin</h2>
               <p className="text-sm text-neutral-500 mt-1">
                 Tidak ada menu aktif yang marginnya berada di bawah target minimum.
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+              <div role="region" aria-label="Tabel perbandingan margin dan saran harga menu" tabIndex={0} className="overflow-x-auto">
               <table className="data-table">
+                  <caption className="sr-only">HPP, harga saat ini, target margin, dan saran harga jual per menu</caption>
                 <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 text-left font-medium">
                   <tr>
                     <th className="p-4">Menu</th>
@@ -185,10 +186,10 @@ export default function MarginsPage() {
                     return (
                       <tr key={item.menuItemId} className="hover:bg-neutral-50/50">
                         <td className="p-4 font-semibold text-neutral-900">{item.nama}</td>
-                        <td className="p-4 text-right font-mono text-neutral-600">
+                        <td className="p-4 text-right tabular-nums text-neutral-600">
                           Rp {item.hpp.toLocaleString("id-ID")}
                         </td>
-                        <td className="p-4 text-right font-mono text-neutral-700">
+                        <td className="p-4 text-right tabular-nums text-neutral-700">
                           Rp {item.hargaJual.toLocaleString("id-ID")}
                         </td>
                         <td className="p-4 text-center">
@@ -199,7 +200,7 @@ export default function MarginsPage() {
                           </div>
                         </td>
                         <td className="p-4 text-right">
-                          <span className="font-mono font-bold text-indigo-700 text-base">
+                          <span className="tabular-nums font-semibold text-brand-ink-dark text-base">
                             Rp {item.suggestedPrice.toLocaleString("id-ID")}
                           </span>
                           <span className="block text-xs text-neutral-400">

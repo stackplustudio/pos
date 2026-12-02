@@ -204,10 +204,10 @@ export default function LedgersPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
             <BookOpen className="w-7 h-7 text-indigo-600" />
-            Buku Kasbon Pelanggan & Hutang Supplier
+              Kasbon pelanggan & utang pemasok
           </h1>
           <p className="text-sm text-neutral-500 mt-1">
-            Pantau saldo piutang pelanggan tetap dan kewajiban hutang belanja bahan ke supplier secara tertib.
+              Tinjau saldo pelanggan, catat pembayaran kasbon, dan lunasi tagihan pemasok.
           </p>
         </div>
 
@@ -289,7 +289,7 @@ export default function LedgersPage() {
                       <div className="text-right">
                         <span className="text-xs text-neutral-500 block">Total Kasbon</span>
                         <span
-                          className={`font-mono font-bold text-lg ${
+                          className={`tabular-nums font-semibold text-lg ${
                             c.totalKasbon > 0 ? "text-rose-600" : "text-emerald-600"
                           }`}
                         >
@@ -322,10 +322,12 @@ export default function LedgersPage() {
                   {c.history.length === 0 ? (
                     <p className="text-xs text-neutral-400 italic">Belum ada riwayat transaksi.</p>
                   ) : (
-                    <div className="border border-brand-line rounded-lg overflow-x-auto">
-                      <table className="data-table">
-                        <tbody className="divide-y divide-neutral-100">
-                          {c.history.map((h) => (
+                      <div role="region" aria-label={`Riwayat kasbon ${c.nama}`} tabIndex={0} className="border border-brand-line rounded-lg overflow-x-auto">
+                        <table className="data-table">
+                          <caption className="sr-only">Riwayat kasbon dan pembayaran {c.nama}</caption>
+                          <thead><tr><th scope="col">Tanggal</th><th scope="col">Jenis</th><th scope="col" className="text-right">Nominal</th><th scope="col" className="text-right">Aksi</th></tr></thead>
+                          <tbody className="divide-y divide-neutral-100">
+                            {c.history.map((h) => (
                             <tr key={h.id} className="hover:bg-neutral-50/50">
                               <td className="p-2.5 text-neutral-500">
                                 {new Date(h.createdAt).toLocaleDateString("id-ID", {
@@ -347,7 +349,7 @@ export default function LedgersPage() {
                                   {h.type === "CHARGE" ? "KASBON (+)" : "BAYAR (-)"}
                                 </span>
                               </td>
-                              <td className="p-2.5 font-mono font-medium text-right text-neutral-800">
+                              <td className="p-2.5 tabular-nums font-medium text-right text-neutral-800">
                                 Rp {h.amount.toLocaleString("id-ID")}
                               </td>
                               <td className="p-2.5 text-right">
@@ -409,7 +411,7 @@ export default function LedgersPage() {
                       <div className="text-right">
                         <span className="text-xs text-neutral-500 block">Total Hutang</span>
                         <span
-                          className={`font-mono font-bold text-lg ${
+                          className={`tabular-nums font-semibold text-lg ${
                             s.totalHutang > 0 ? "text-amber-600" : "text-emerald-600"
                           }`}
                         >
@@ -442,10 +444,12 @@ export default function LedgersPage() {
                   {s.history.length === 0 ? (
                     <p className="text-xs text-neutral-400 italic">Belum ada mutasi hutang.</p>
                   ) : (
-                    <div className="border border-brand-line rounded-lg overflow-x-auto">
-                      <table className="data-table">
-                        <tbody className="divide-y divide-neutral-100">
-                          {s.history.map((h) => (
+                      <div role="region" aria-label={`Riwayat tagihan ${s.nama}`} tabIndex={0} className="border border-brand-line rounded-lg overflow-x-auto">
+                        <table className="data-table">
+                          <caption className="sr-only">Riwayat tagihan dan pembayaran {s.nama}</caption>
+                          <thead><tr><th scope="col">Tanggal</th><th scope="col">Jenis</th><th scope="col" className="text-right">Nominal</th></tr></thead>
+                          <tbody className="divide-y divide-neutral-100">
+                            {s.history.map((h) => (
                             <tr key={h.id} className="hover:bg-neutral-50/50">
                               <td className="p-2.5 text-neutral-500">
                                 {new Date(h.createdAt).toLocaleDateString("id-ID", {
@@ -467,7 +471,7 @@ export default function LedgersPage() {
                                   {h.type === "CHARGE" ? "TAGIHAN (+)" : "BAYAR (-)"}
                                 </span>
                               </td>
-                              <td className="p-2.5 font-mono font-medium text-right text-neutral-800">
+                              <td className="p-2.5 tabular-nums font-medium text-right text-neutral-800">
                                 Rp {h.amount.toLocaleString("id-ID")}
                               </td>
                             </tr>
@@ -490,12 +494,14 @@ export default function LedgersPage() {
             <h3 className="text-lg font-bold text-neutral-900">Catat Kasbon Pelanggan</h3>
             <form onSubmit={handleRecordKasbon} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                  <label htmlFor="kasbon-customer-name" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Nama Pelanggan
                 </label>
                 <Input
+                    id="kasbon-customer-name"
+                    autoComplete="name"
                   required
-                  placeholder="Contoh: Pak Budi"
+                    placeholder="Nama pelanggan"
                   value={kasbonForm.customerName}
                   aria-label="Nama pelanggan kasbon"
                   onChange={(e) =>
@@ -505,10 +511,13 @@ export default function LedgersPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                  <label htmlFor="kasbon-customer-phone" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Nomor HP (WhatsApp)
                 </label>
                 <Input
+                    id="kasbon-customer-phone"
+                    type="tel"
+                    autoComplete="tel"
                   required
                   placeholder="Contoh: 08123456789"
                   value={kasbonForm.customerPhone}
@@ -521,10 +530,11 @@ export default function LedgersPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                  <label htmlFor="kasbon-amount" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Nominal Kasbon (Rp)
                 </label>
                 <Input
+                    id="kasbon-amount"
                   required
                   type="number"
                   min="1"
@@ -597,10 +607,11 @@ export default function LedgersPage() {
 
             <form onSubmit={handlePayKasbon} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                  <label htmlFor="kasbon-payment-amount" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Nominal Pembayaran (Rp)
                 </label>
                 <Input
+                    id="kasbon-payment-amount"
                   required
                   type="number"
                   min="1"
@@ -615,11 +626,12 @@ export default function LedgersPage() {
                 <label className="text-xs font-semibold text-neutral-700 block mb-1">
                   Metode Pembayaran
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                  <div role="group" aria-label="Metode pembayaran kasbon" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button
                     type="button"
                     variant={payMethod === "TUNAI" ? "default" : "outline"}
                     onClick={() => setPayMethod("TUNAI")}
+                      aria-pressed={payMethod === "TUNAI"}
                     className={payMethod === "TUNAI" ? "bg-indigo-600 text-white" : ""}
                   >
                     Uang Tunai (Laci Kas)
@@ -628,6 +640,7 @@ export default function LedgersPage() {
                     type="button"
                     variant={payMethod === "TRANSFER" ? "default" : "outline"}
                     onClick={() => setPayMethod("TRANSFER")}
+                      aria-pressed={payMethod === "TRANSFER"}
                     className={payMethod === "TRANSFER" ? "bg-indigo-600 text-white" : ""}
                   >
                     Transfer Rekening
@@ -671,10 +684,11 @@ export default function LedgersPage() {
 
             <form onSubmit={handlePaySupplier} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-neutral-700 block mb-1">
+                  <label htmlFor="supplier-payment-amount" className="text-sm font-medium text-brand-ink block mb-1.5">
                   Nominal Pelunasan (Rp)
                 </label>
                 <Input
+                    id="supplier-payment-amount"
                   required
                   type="number"
                   min="1"

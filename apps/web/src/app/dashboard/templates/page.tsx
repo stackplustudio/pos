@@ -108,7 +108,7 @@ export default function TemplatesPage() {
           Mulai dari template usaha
         </h1>
         <p className="text-xs text-brand-ink-muted mt-1">
-          Pilih jenis usaha kuliner Anda untuk langsung mengisi kategori, daftar menu, bahan baku, dan formula resep standar F&amp;B.
+          Pilih template yang sesuai untuk menambahkan kategori, menu, bahan baku, dan perkiraan takaran resep ke outlet Anda.
         </p>
       </div></div>
 
@@ -156,7 +156,7 @@ export default function TemplatesPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs text-brand-ink-muted line-clamp-2">
+                  <p className="text-sm leading-relaxed text-brand-ink-muted">
                     {tpl.description || "Koleksi menu dan takaran resep siap pakai."}
                   </p>
                 </CardHeader>
@@ -222,7 +222,7 @@ export default function TemplatesPage() {
                     {selectedTemplate.name}
                   </h3>
                   <p className="text-[11px] text-brand-ink-muted">
-                    Pratinjau konten bawaan template sebelum dimasukkan ke database Anda
+                    Periksa menu, harga, dan takaran sebelum ditambahkan ke katalog outlet Anda.
                   </p>
                 </div>
               </div>
@@ -243,7 +243,7 @@ export default function TemplatesPage() {
                   <Utensils size={14} className="text-brand-primary" />
                   Daftar Menu ({selectedTemplate.data?.menuItems?.length || 0})
                 </h2>
-                <div className="border border-brand-line rounded-lg overflow-x-auto">
+                <div className="border border-brand-line rounded-lg overflow-x-auto" role="region" aria-label="Menu dalam template, geser untuk melihat semua kolom" tabIndex={0}>
                   <table className="data-table">
                     <thead className="bg-brand-surface-alt text-brand-ink-muted">
                       <tr>
@@ -303,7 +303,7 @@ export default function TemplatesPage() {
                       key={idx}
                       className="p-2.5 rounded-lg border border-brand-line bg-brand-surface-alt/40 text-xs"
                     >
-                      <span className="font-semibold text-brand-ink-dark block truncate">
+                      <span className="font-semibold text-brand-ink-dark block break-words">
                         {ing.name}
                       </span>
                       <span className="text-[11px] text-brand-ink-muted">

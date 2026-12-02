@@ -4,7 +4,7 @@ import { useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-hot-toast";
 import Cookies from "js-cookie";
-import { Store } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 function CallbackContent() {
   const router = useRouter();
@@ -62,11 +62,9 @@ function CallbackContent() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 font-sans" aria-busy="true">
-      <span className="flex size-12 items-center justify-center rounded-xl bg-brand-primary text-white shadow-sm">
-        <Store size={24} strokeWidth={2} aria-hidden="true" />
-      </span>
+      <BrandLogo variant="mark" priority className="size-12" />
 
-      <div className="flex flex-col items-center gap-2 text-center">
+        <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 text-center">
         <h1 className="text-lg font-semibold text-brand-ink-dark">Memproses login Google…</h1>
         <p className="text-xs text-brand-ink-muted">Mohon tunggu, Anda akan segera diarahkan.</p>
       </div>

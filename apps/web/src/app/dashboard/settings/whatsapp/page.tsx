@@ -115,9 +115,9 @@ export default function WhatsAppSettingsPage() {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-4">
         <ShieldAlert size={48} className="mx-auto text-rose-600" />
-        <h2 className="text-lg font-bold text-brand-ink-dark">Akses Ditolak (403 Forbidden)</h2>
+          <h1 className="text-lg font-semibold text-brand-ink-dark">Pengaturan khusus pemilik outlet</h1>
         <p className="text-xs text-brand-ink-muted">
-          Halaman konfigurasi WhatsApp dan pengiriman laporan keuangan hanya dapat diakses oleh akun dengan peran <strong>OWNER</strong>.
+            Masuk dengan akun pemilik outlet untuk mengatur pengiriman laporan keuangan dan struk melalui WhatsApp.
         </p>
       </div>
     );
@@ -146,7 +146,8 @@ export default function WhatsAppSettingsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-5">
-          <form onSubmit={handleSaveSettings} className="space-y-5">
+            <form onSubmit={handleSaveSettings} aria-busy={isLoading || isSaving}>
+              <fieldset disabled={isLoading || isSaving || Boolean(loadError)} className="space-y-5">
             {/* Toggle Switch */}
             <div className="flex items-center justify-between p-4 rounded-xl border border-brand-line bg-brand-surface-alt/50">
               <div>
@@ -157,7 +158,7 @@ export default function WhatsAppSettingsPage() {
                   Sistem akan mengirimkan rangkuman omzet, laba kotor, dan order selesai setiap hari.
                 </span>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
+                <label className="relative inline-flex min-h-11 min-w-11 shrink-0 items-center cursor-pointer">
                 <input
                   type="checkbox"
                   aria-label="Kirim laporan harian WhatsApp"
@@ -165,7 +166,7 @@ export default function WhatsAppSettingsPage() {
                   onChange={(e) => setEnabled(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                  <span aria-hidden="true" className="relative block w-11 h-6 bg-brand-line-strong rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand-primary peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-brand-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-brand-primary"></span>
               </label>
             </div>
 
@@ -201,6 +202,7 @@ export default function WhatsAppSettingsPage() {
               <Input
                 id="wa-owner-phone"
                 type="tel"
+                  autoComplete="tel"
                 placeholder="Contoh: 08123456789 atau 628123456789"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -221,7 +223,8 @@ export default function WhatsAppSettingsPage() {
                 {isSaving ? "Menyimpan..." : "Simpan Pengaturan"}
               </Button>
             </div>
-          </form>
+              </fieldset>
+            </form>
         </CardContent>
       </Card>
 
@@ -244,7 +247,7 @@ export default function WhatsAppSettingsPage() {
               Belum ada riwayat pengiriman pesan WhatsApp.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+              <div role="region" aria-label="Riwayat pengiriman pesan WhatsApp" tabIndex={0} className="overflow-x-auto">
               <table className="data-table">
                 <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                   <tr>

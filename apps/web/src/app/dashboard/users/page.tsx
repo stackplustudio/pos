@@ -107,13 +107,13 @@ export default function UsersPage() {
             <p className="mt-1 text-brand-ink-muted">Daftarkan akun staf kasir untuk memulai transaksi.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+            <div role="region" aria-label="Tabel pegawai dan hak akses outlet" tabIndex={0} className="overflow-x-auto">
             <table className="data-table">
               <caption className="sr-only">Pegawai dan hak akses operasional outlet</caption>
               <thead>
                 <tr className="border-b border-brand-line bg-brand-surface-alt text-brand-ink-dark font-semibold">
                   <th className="px-5 py-3">Nama &amp; Email</th>
-                  <th className="px-5 py-3">Role</th>
+                    <th className="px-5 py-3">Hak akses</th>
                   <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
@@ -193,7 +193,7 @@ export default function UsersPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="space-y-4">
               <div>
                 <label
                   htmlFor="pegawaiName"
@@ -204,10 +204,11 @@ export default function UsersPage() {
                 <Input
                   id="pegawaiName"
                   type="text"
+                    autoComplete="name"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Contoh: Rian Pratama"
+                    placeholder="Nama lengkap pegawai"
                   className="h-10 text-xs"
                 />
               </div>
@@ -222,10 +223,11 @@ export default function UsersPage() {
                 <Input
                   id="pegawaiEmail"
                   type="email"
+                    autoComplete="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="rian@outlet.com"
+                    placeholder="email@outlet.com"
                   className="h-10 text-xs"
                 />
               </div>
@@ -235,11 +237,12 @@ export default function UsersPage() {
                   htmlFor="pegawaiPassword"
                   className="mb-1.5 block text-xs font-semibold text-brand-ink-dark"
                 >
-                  Password Sementara
+                    Kata sandi sementara
                 </label>
                 <Input
                   id="pegawaiPassword"
                   type="password"
+                    autoComplete="new-password"
                   required
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -253,7 +256,7 @@ export default function UsersPage() {
                   htmlFor="pegawaiRole"
                   className="mb-1.5 block text-xs font-semibold text-brand-ink-dark"
                 >
-                  Hak Akses (Role)
+                    Hak akses
                 </label>
                 <select
                   id="pegawaiRole"

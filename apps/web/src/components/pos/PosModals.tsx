@@ -207,7 +207,7 @@ export function ReceiptModal({
       >
         <div className="mb-5 text-center font-mono text-xs text-brand-ink-dark print:mb-0">
           <h2 className="text-base font-bold text-brand-ink-dark">
-            {tenantInfo.nama_bisnis || "NusaKasir"}
+            {tenantInfo.nama_bisnis || "StackPlus POS"}
           </h2>
           {tenantInfo.alamat && (
             <p className="mt-0.5 text-[11px] text-brand-ink-muted leading-tight">

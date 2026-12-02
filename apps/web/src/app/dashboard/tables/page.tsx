@@ -79,10 +79,10 @@ export default function TablesPage() {
           Manajemen Meja
         </h1>
         <p className="mt-1 text-sm text-brand-ink-muted">
-          Atur nomor dan area tata letak meja untuk pesanan makan di tempat (Dine-in).
+          Atur nomor, area, dan tautan menu QR untuk pesanan makan di tempat.
         </p>
         </div>
-        <p className="text-sm text-brand-ink-muted">{tables.filter((table) => table.status === "KOSONG").length} kosong · {tables.filter((table) => table.status !== "KOSONG").length} terisi</p>
+        <p className="text-sm text-brand-ink-muted" role="status">{isLoading ? "Memeriksa status meja..." : loadError ? "Status meja belum tersedia" : `${tables.filter((table) => table.status === "KOSONG").length} kosong · ${tables.filter((table) => table.status !== "KOSONG").length} terisi`}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -148,16 +148,16 @@ export default function TablesPage() {
             <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-6 text-center text-xs text-brand-ink-muted">
               <LayoutGrid size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
               <p className="font-semibold text-brand-ink-dark">Belum ada meja terdaftar</p>
-              <p className="mt-1 text-brand-ink-muted">Gunakan form di samping untuk mendaftarkan meja operasional.</p>
+              <p className="mt-1 text-brand-ink-muted">Isi nomor meja pada formulir tambah meja untuk mulai menerima pesanan di tempat.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
               {tables.map((table) => {
                 const isVacant = table.status === "KOSONG";
                 return (
                   <div
                     key={table.id}
-                    className="group relative flex flex-col items-center justify-center rounded-xl border border-brand-line bg-brand-surface p-5 shadow-xs transition-colors duration-150 hover:border-brand-primary"
+                    className="relative flex min-w-0 flex-col items-center justify-center rounded-xl border border-brand-line bg-brand-surface px-4 pb-5 pt-14"
                   >
                     <span
                       className={`absolute top-3 left-3 size-2 rounded-full ${
@@ -171,14 +171,14 @@ export default function TablesPage() {
                       <button
                         type="button"
                         onClick={() => handleDelete(table.id)}
-                        className="inline-flex size-6 items-center justify-center rounded text-danger hover:bg-danger-soft transition-colors"
+                        className="inline-flex size-11 items-center justify-center rounded-lg text-brand-ink-muted hover:bg-danger-soft hover:text-danger transition-colors"
                         aria-label={`Hapus meja ${table.nomor_meja}`}
                       >
                         <Trash2 size={13} aria-hidden="true" />
                       </button>
                     </div>
 
-                    <p className="mt-1 text-2xl font-bold tracking-tight text-brand-ink-dark">
+                    <p className="mt-1 max-w-full break-words text-center text-2xl font-semibold tracking-tight text-brand-ink-dark">
                       {table.nomor_meja}
                     </p>
                     <p className="mt-1 rounded-md bg-brand-surface-alt px-2 py-0.5 text-[10px] font-medium text-brand-ink-muted">
@@ -189,7 +189,7 @@ export default function TablesPage() {
                     <Link
                       href={`/o/${encodeURIComponent(table.tenantId)}/${encodeURIComponent(table.qrToken || table.id)}`}
                       target="_blank"
-                      className="mt-3 inline-flex items-center gap-1 rounded border border-brand-line bg-brand-surface px-2 py-1 text-[11px] font-medium text-brand-primary hover:bg-brand-primary-soft transition-colors"
+                      className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-line bg-brand-surface px-3 py-2 text-center text-xs font-medium text-brand-ink-dark hover:bg-brand-surface-alt transition-colors"
                       title="Buka Halaman Self-Order Tamu Meja ini"
                     >
                       <QrCode size={12} />

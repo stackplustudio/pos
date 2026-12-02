@@ -13,9 +13,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "NusaKasir POS · Solusi Kasir dan Inventori F&B UMKM",
+  title: "StackPlus POS | Sistem Kasir dan Inventori F&B",
   description:
-    "Sistem kasir dan manajemen inventori terintegrasi untuk bisnis F&B oleh StackPlus Studio.",
+    "Sistem kasir, dapur, dan kontrol inventori bahan baku untuk operasional bisnis F&B dari StackPlus Studio.",
 };
 
 export default function RootLayout({

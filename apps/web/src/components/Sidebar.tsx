@@ -20,7 +20,6 @@ import {
   TrendingDown,
   ShieldAlert,
   ShieldCheck,
-  Store,
   X,
   ChefHat,
   Share2,
@@ -34,6 +33,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import Cookies from "js-cookie";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface UserData {
   name: string;
@@ -80,7 +80,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     const closeOnDesktop = () => { if (desktop.matches) onClose?.(); };
     desktop.addEventListener("change", closeOnDesktop);
     main?.setAttribute("inert", "");
-    sidebarRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const focusFrame = window.requestAnimationFrame(() => {
+      sidebarRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+    });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose?.();
@@ -95,6 +97,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       desktop.removeEventListener("change", closeOnDesktop);
       window.removeEventListener("keydown", handleKeyDown);
       main?.removeAttribute("inert");
@@ -141,7 +144,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     {
       title: "Stok & Pengadaan",
       items: [
-        { name: "Inventory Bahan", href: "/dashboard/inventory", icon: Package, roles: ["OWNER", "MANAGER", "DAPUR", "STAFF_DAPUR"] },
+        { name: "Stok Bahan Baku", href: "/dashboard/inventory", icon: Package, roles: ["OWNER", "MANAGER", "DAPUR", "STAFF_DAPUR"] },
         { name: "Stok Opname", href: "/dashboard/inventory/opname", icon: ClipboardCheck, roles: ["OWNER", "MANAGER", "DAPUR", "STAFF_DAPUR"] },
         { name: "Daftar Belanja", href: "/dashboard/purchase-list", icon: ShoppingBag, roles: ["OWNER", "MANAGER"] },
         { name: "Purchase Order", href: "/dashboard/purchase-orders", icon: ShoppingBag, roles: ["OWNER", "MANAGER"] },
@@ -182,7 +185,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       <aside
         ref={sidebarRef}
         id="app-navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex h-full w-[280px] max-w-[85vw] flex-col border-r border-brand-line bg-brand-surface font-sans transition-all duration-200 ease-standard lg:static lg:max-w-none lg:translate-x-0 ${
+        role={isOpen ? "dialog" : undefined}
+        aria-modal={isOpen || undefined}
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-[280px] max-w-[85vw] flex-col border-r border-brand-line bg-brand-surface font-sans transition-transform duration-200 ease-standard lg:static lg:max-w-none lg:translate-x-0 ${
           collapsed ? "lg:w-[72px]" : "lg:w-[240px]"
         } ${isOpen ? "visible translate-x-0" : "invisible -translate-x-full lg:visible"}`}
         aria-label="Navigasi utama aplikasi"
@@ -195,21 +200,22 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         >
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5 text-brand-ink-dark transition-colors hover:text-brand-primary"
+            className="flex min-h-11 items-center gap-2.5 text-brand-ink-dark transition-colors hover:text-brand-primary"
             onClick={onClose}
-            title="NusaKasir Dashboard"
+            title="StackPlus POS Dashboard"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary text-white">
-              <Store size={20} strokeWidth={2} aria-hidden="true" />
-            </span>
-              <div className={`flex flex-col ${collapsed ? "lg:hidden" : ""}`}>
-                <span className="text-base font-bold tracking-tight text-brand-ink-dark">
-                  NusaKasir<span className="text-brand-primary">.</span>
+            {collapsed ? (
+              <>
+                <span className="lg:hidden">
+                  <BrandLogo variant="light" />
                 </span>
-                <span className="text-[11px] font-medium text-brand-ink-muted">
-                  POS &amp; Inventory
+                <span className="hidden lg:inline-flex">
+                  <BrandLogo variant="mark" />
                 </span>
-              </div>
+              </>
+            ) : (
+              <BrandLogo variant="light" />
+            )}
           </Link>
 
           <button

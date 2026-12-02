@@ -113,8 +113,8 @@ export default function DiscountsPage() {
       ) : discounts.length === 0 ? (
         <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-brand-line bg-brand-surface p-6 text-center text-xs text-brand-ink-muted">
           <Tag size={32} className="mb-2 text-brand-line-strong" aria-hidden="true" />
-          <p className="font-semibold text-brand-ink-dark">Belum ada promo aktif</p>
-          <p className="mt-1 text-brand-ink-muted">Buat promo potongan harga pertama untuk menarik pelanggan.</p>
+            <p className="font-semibold text-brand-ink-dark">Belum ada promo</p>
+            <p className="mt-1 text-brand-ink-muted">Pilih Buat Promo untuk menambahkan potongan persentase atau nominal di kasir.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -124,7 +124,7 @@ export default function DiscountsPage() {
               className={`rounded-xl border p-5 shadow-xs transition-colors duration-150 ${
                 discount.status
                   ? "border-brand-line bg-brand-surface"
-                  : "border-brand-line/60 bg-brand-surface-alt/60 opacity-70"
+                    : "border-brand-line bg-brand-surface-alt"
               }`}
             >
               <div className="mb-3 flex items-start justify-between">
@@ -134,7 +134,8 @@ export default function DiscountsPage() {
                 <button
                   type="button"
                   onClick={() => toggleStatus(discount.id, discount.status)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand-primary ${
+                    aria-pressed={discount.status}
+                    className={`min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand-primary ${
                     discount.status
                       ? "bg-success-soft text-success hover:bg-success/15"
                       : "bg-brand-surface-alt text-brand-ink-muted hover:bg-brand-line"
@@ -145,7 +146,7 @@ export default function DiscountsPage() {
                 </button>
               </div>
 
-              <h2 className="text-base font-semibold text-brand-ink-dark line-clamp-1">
+                <h2 className="break-words text-base font-semibold text-brand-ink-dark">
                 {discount.nama}
               </h2>
               <p className="mt-1 text-2xl font-bold text-brand-primary tabular-nums">

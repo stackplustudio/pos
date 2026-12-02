@@ -282,10 +282,10 @@ export default function InventoryPage() {
       <div className="workspace-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-brand-ink-dark sm:text-3xl">
-            Inventory Bahan Baku
+            Stok Bahan Baku
           </h1>
           <p className="mt-1 text-sm text-brand-ink-muted">
-            Kelola stok bahan baku, batas minimum peringatan, stok opname, dan riwayat kartu stok.
+            Pantau jumlah bahan, catat stok masuk, dan periksa selisih dari hitungan fisik.
           </p>
         </div>
 
@@ -303,7 +303,7 @@ export default function InventoryPage() {
         <p className="text-brand-ink-muted"><strong className="font-semibold text-brand-ink-dark">{ingredients.length}</strong> bahan terdaftar · <strong className="font-semibold text-warning">{ingredients.filter((item) => Number(item.stok_saat_ini) <= Number(item.stok_minimum)).length}</strong> perlu restock</p>
         <div className="flex flex-wrap gap-4">
           <Link href="/dashboard/purchase-list" className="inline-flex min-h-11 items-center font-medium text-brand-primary hover:underline">Susun daftar belanja</Link>
-          <Link href="/dashboard/inventory/opname" className="inline-flex min-h-11 items-center font-medium text-brand-primary hover:underline">Opname dari HP</Link>
+          <Link href="/dashboard/inventory/opname" className="inline-flex min-h-11 items-center font-medium text-brand-primary hover:underline">Hitung stok fisik</Link>
         </div>
       </div>
       <div className="workspace-toolbar">
@@ -328,7 +328,7 @@ export default function InventoryPage() {
             <p className="mt-1 text-brand-ink-muted">Daftarkan bahan baku awal untuk mulai melacak stok.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" role="region" aria-label="Stok dan riwayat bahan baku, geser untuk melihat semua kolom" tabIndex={0}>
             <table className="data-table">
               <caption className="sr-only">Stok bahan baku dan estimasi sisa hari</caption>
               <thead>
@@ -391,7 +391,7 @@ export default function InventoryPage() {
                             className="inline-flex items-center gap-1 rounded-md border border-brand-line bg-brand-surface px-2.5 py-1 text-[11px] font-semibold text-brand-primary transition-colors duration-150 hover:bg-brand-primary-soft focus-visible:ring-2 focus-visible:ring-brand-primary"
                           >
                             <ArrowDownToLine size={13} aria-hidden="true" />
-                            <span>Restock</span>
+                            <span>Stok masuk</span>
                           </button>
 
                           {/* Tombol Stok Opname */}

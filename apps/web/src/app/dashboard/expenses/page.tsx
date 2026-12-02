@@ -183,7 +183,7 @@ export default function ExpensesPage() {
             Pengeluaran &amp; Laba Bersih
           </h1>
           <p className="text-xs text-brand-ink-muted mt-1">
-            Pantau arus kas operasional, HPP, serta estimasi laba bersih real-time.
+              Catat biaya operasional dan tinjau pengaruhnya terhadap laba pada periode pilihan.
           </p>
         </div>
         <Button
@@ -339,13 +339,13 @@ export default function ExpensesPage() {
           ) : expenses.length === 0 ? (
             <div className="p-12 text-center">
               <Receipt size={36} className="mx-auto text-brand-ink-muted opacity-40 mb-2" />
-              <p className="text-sm font-medium text-brand-ink-dark">Belum ada pengeluaran</p>
+                <p className="text-sm font-medium text-brand-ink-dark">Tidak ada pengeluaran pada filter ini</p>
               <p className="text-xs text-brand-ink-muted mt-1">
-                Catat biaya listrik, gaji, atau sewa. Biaya bahan baku sudah diperhitungkan melalui HPP.
+                  Sesuaikan periode atau kategori, atau pilih Catat Pengeluaran untuk mencatat biaya baru. Biaya bahan baku dihitung melalui HPP.
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+              <div role="region" aria-label="Tabel riwayat pengeluaran operasional" tabIndex={0} className="overflow-x-auto">
               <table className="data-table">
                 <caption className="sr-only">Pengeluaran operasional pada periode terpilih</caption>
                 <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
@@ -373,7 +373,7 @@ export default function ExpensesPage() {
                           {exp.category.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-brand-ink max-w-xs truncate">
+                        <td className="min-w-40 max-w-sm break-words whitespace-normal py-3 px-4 text-brand-ink">
                         {exp.note || "-"}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -433,7 +433,7 @@ export default function ExpensesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateExpense} className="p-4 space-y-4">
+              <form onSubmit={handleCreateExpense} aria-busy={isSubmitting} className="p-4 space-y-4">
               <div>
                 <label htmlFor="expense-category" className="block text-sm font-medium text-brand-ink mb-1.5">
                   Kategori Beban

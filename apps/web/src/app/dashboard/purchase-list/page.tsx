@@ -126,7 +126,7 @@ export default function PurchaseListPage() {
           Daftar Belanja &amp; Estimasi Stok
         </h1>
         <p className="text-xs text-brand-ink-muted mt-1">
-          Otomasi order bahan baku ke supplier via WhatsApp dan pantau daya tahan sisa stok harian.
+          Periksa bahan yang menipis, sesuaikan jumlah belanja, lalu siapkan pesanan ke pemasok lewat WhatsApp.
         </p>
       </div></div>
 
@@ -165,7 +165,7 @@ export default function PurchaseListPage() {
             <Card className="p-12 text-center border border-brand-line bg-brand-surface">
               <CheckCircle2 size={36} className="mx-auto text-emerald-600 mb-2" />
               <p className="text-sm font-semibold text-brand-ink-dark">
-                Semua Stok Bahan Baku Aman!
+                Belum ada bahan yang perlu dibeli
               </p>
               <p className="text-xs text-brand-ink-muted mt-1">
                 Tidak ada bahan baku yang berada di bawah ambang batas stok minimum saat ini.
@@ -197,11 +197,11 @@ export default function PurchaseListPage() {
                       className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg"
                     >
                       <Send size={14} />
-                      <span>Kirim via WhatsApp</span>
+                      <span>Siapkan pesanan WhatsApp</span>
                     </Button>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto" role="region" aria-label={`Saran belanja ke ${supp.supplierName}, geser untuk melihat semua kolom`} tabIndex={0}>
                       <table className="data-table">
                         <thead className="bg-brand-surface-alt text-brand-ink-muted border-b border-brand-line font-medium">
                           <tr>
@@ -228,8 +228,11 @@ export default function PurchaseListPage() {
                                 {it.parLevel ? `${it.parLevel} ${it.satuan}` : "-"}
                               </td>
                               <td className="py-3 px-4 text-right">
-                                <div className="inline-flex items-center gap-1">
+                                <div className="inline-flex flex-col items-start gap-1">
+                                  <label htmlFor={`purchase-qty-${it.ingredientId}`} className="text-xs font-medium text-brand-ink-muted">Jumlah beli ({it.satuan})</label>
                                   <input
+                                    id={`purchase-qty-${it.ingredientId}`}
+                                    aria-label={`Jumlah pembelian ${it.nama} dalam ${it.satuan}`}
                                     type="number"
                                     min="1"
                                     value={quantities[it.ingredientId] ?? it.suggestedQty}
@@ -239,7 +242,7 @@ export default function PurchaseListPage() {
                                         [it.ingredientId]: parseFloat(e.target.value || "1"),
                                       })
                                     }
-                                    className="w-20 h-8 px-2 text-right rounded border border-brand-line bg-brand-surface text-xs font-bold tabular-nums focus:border-brand-primary outline-none"
+                                    className="w-28 min-h-11 px-3 text-right rounded-lg border border-brand-line-strong bg-brand-surface text-sm font-semibold tabular-nums focus-visible:ring-2 focus-visible:ring-brand-primary outline-none"
                                   />
                                   <span className="text-[11px] text-brand-ink-muted">{it.satuan}</span>
                                 </div>
@@ -275,7 +278,7 @@ export default function PurchaseListPage() {
               </div>
             ) : estimates.length === 0 ? (
               <div className="p-8 text-center text-xs text-brand-ink-muted">
-                Belum ada data bahan baku terdaftar.
+                Belum ada bahan baku untuk dihitung. Tambahkan bahan dari halaman Stok Bahan Baku.
               </div>
             ) : (
               <div className="overflow-x-auto">
