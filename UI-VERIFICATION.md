@@ -57,3 +57,13 @@ Satu penyesuaian token memiliki alasan aksesibilitas: outline lama `#B8C0CC` men
 Request browser menggunakan fixture terisolasi, termasuk respons gagal 503 dan data demo. Pemeriksaan ini memverifikasi perilaku frontend, bukan integrasi backend atau transaksi nyata. Login Google eksternal, pengiriman WhatsApp, pembayaran QRIS nyata, printer fisik, dan perubahan database produksi tidak dijalankan.
 
 Peringatan Next.js mengenai konvensi `middleware` yang deprecated sudah ada sebelumnya. Konvensi autentikasi tersebut tidak diubah pada pekerjaan UI ini.
+
+## Penyederhanaan hero landing — 3 Desember 2026
+
+Headline langsung diikuti satu mockup dashboard bergantian, tanpa panel pembungkus. Panel modul, daftar manfaat di hero, heading preview, resolusi, deskripsi perangkat, penghitung slide, dan penjelasan autoplay dihapus sesuai revisi. Paragraf produk dan CTA diposisikan setelah preview. Bagian alur kerja dan section berikutnya tidak diubah dalam revisi ini.
+
+- ESLint pada halaman landing dan komponen preview: lulus.
+- `pnpm --filter web typecheck`: lulus.
+- Browser Chrome dengan server pengembangan terisolasi: 26 pemeriksaan lulus pada lebar 320, 390, 768, dan 1440 piksel. Ketiga mockup memuat screenshot, tetap berada dalam batas stage/viewport, dan tidak mempunyai border atau latar panel luar.
+- Urutan headline → preview, penghapusan copy, pergantian otomatis, tombol jeda, swipe sentuh, keyboard, dan reduced motion telah diperiksa. Tidak ada exception JavaScript.
+- Tangkapan layar hero desktop dan mobile ditinjau secara visual. Screenshot dashboard tetap memakai fixture outlet baru tanpa data pelanggan.

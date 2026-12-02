@@ -1,56 +1,41 @@
-.showcase { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
-.stage { position: relative; height: 35rem; min-width: 0; padding: 1.5rem 1.75rem 1rem 0; touch-action: pan-y; user-select: none; cursor: grab; }
+.showcase { width: 100%; max-width: 1040px; min-width: 0; margin: 24px auto 0; }
+.stage { position: relative; height: 600px; min-width: 0; touch-action: pan-y; user-select: none; cursor: grab; }
 .stage:active { cursor: grabbing; }
-.card { position: absolute; inset: 1rem 1.75rem 1.5rem 0; display: grid; place-items: center; padding: 3.25rem 1.75rem 2rem; border: 1px solid var(--brand-line-strong); border-radius: 1rem; background: var(--brand-surface-alt); transform-origin: 50% 80%; transition: transform 380ms ease; }
-.card[data-position="0"] { z-index: 3; transform: translate(0, 0) rotate(0); }
-.card[data-position="1"] { z-index: 2; transform: translate(.65rem, .3rem) rotate(2deg); background: var(--brand-surface); }
-.card[data-position="2"] { z-index: 1; transform: translate(1.25rem, .7rem) rotate(4deg); background: var(--brand-background); }
-.card[aria-hidden="true"] > * { visibility: hidden; }
-.deviceLabel { position: absolute; top: 1.1rem; left: 1.4rem; font-size: .75rem; font-weight: 600; color: var(--brand-ink-muted); }
-.laptop { width: 100%; max-width: 44rem; }
+.card { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translateX(16px); transition: opacity 220ms ease, transform 300ms ease; pointer-events: none; }
+.card[data-position="0"] { z-index: 1; opacity: 1; transform: translateX(0); }
+.card[aria-hidden="true"] { visibility: hidden; }
+.laptop { width: 100%; max-width: 920px; }
 .screen { overflow: hidden; background: var(--brand-surface); }
 .screenshot { display: block; width: 100%; height: auto; pointer-events: none; }
 .laptop .screen { position: relative; margin: 0 3%; border: clamp(4px, .65vw, 9px) solid #24262b; border-top-width: clamp(7px, 1vw, 14px); border-radius: .8rem .8rem .3rem .3rem; outline: 1px solid #777d87; box-shadow: 0 10px 24px #17191e1a; }
 .laptopBase { position: relative; height: clamp(7px, 1.2vw, 16px); border: 1px solid #858b95; border-radius: 2px 2px 60% 60% / 2px 2px 90% 90%; background: #c5c9d1; box-shadow: 0 12px 14px -9px #17191e66; }
 .laptopBase::before { content: ""; position: absolute; inset: -1px 43% auto; height: 35%; border-radius: 0 0 4px 4px; background: #858b95; }
 .tablet, .phone { position: relative; padding: 10px; border: 2px solid #838b98; background: #24262b; box-shadow: 0 14px 24px -14px #17191e80; }
-.tablet { width: min(100%, 19.5rem); border-radius: 1.4rem; }
+.tablet { width: min(100%, 350px); border-radius: 1.4rem; }
 .tablet .screen { border-radius: .7rem; }
-.phone { width: min(100%, 12.8rem); padding: 7px; border-radius: 1.9rem; }
+.phone { width: min(100%, 250px); padding: 7px; border-radius: 1.9rem; }
 .phone .screen { border-radius: 1.3rem; }
 .tablet::before, .phone::before { content: ""; position: absolute; z-index: 1; top: 3px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: #68707d; }
 .phone::before { top: 3px; left: calc(50% - 14px); width: 28px; height: 3px; border-radius: 3px; background: #17191e; }
 .tablet::after, .phone::after { content: ""; position: absolute; right: -4px; top: 22%; width: 3px; height: 9%; border-radius: 2px; background: #838b98; }
-.explanation { min-width: 0; padding-block: 1rem; }
-.devicePicker { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 1px solid var(--brand-line); padding-bottom: 1rem; }
-.devicePicker button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; padding: .6rem .8rem; border-radius: .5rem; font-size: .8rem; font-weight: 600; color: var(--brand-ink-muted); }
-.devicePicker button[aria-pressed="true"] { background: var(--brand-primary-soft); color: var(--brand-primary-dark); }
-.devicePicker button:hover { color: var(--brand-primary-dark); }
-.description { padding-block: 1.4rem; min-height: 15rem; }
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
-.controls button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; min-width: 44px; border: 1px solid var(--brand-line-strong); border-radius: .5rem; color: var(--brand-ink-dark); background: var(--brand-surface); }
-.controls button:hover:not(:disabled) { background: var(--brand-surface-alt); }
-.controls .playback { padding: .5rem .65rem; margin-left: auto; font-size: .75rem; font-weight: 500; }
+.controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; }
+.controls button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; border-radius: .5rem; color: var(--brand-ink-muted); }
+.controls button:hover:not(:disabled) { background: var(--brand-surface-alt); color: var(--brand-ink-dark); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-line-strong); }
+.controls button[aria-pressed="true"] .dot { background: var(--brand-primary); }
 .controls button:disabled { color: var(--brand-ink-muted); }
 @media (max-width: 1023px) {
-  .showcase { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .stage { height: 34rem; }
-  .laptop { max-width: 42rem; }
-  .explanation { padding-block: 0; }
-  .description { min-height: 14rem; }
-  .description h3 { max-width: 28rem; }
-  .description p:last-child { max-width: 40rem; }
-  .controls { max-width: 27rem; }
+  .stage { height: 470px; }
+  .laptop { max-width: 700px; }
+  .tablet { max-width: 300px; }
+  .phone { max-width: 205px; }
 }
 @media (max-width: 639px) {
-  .stage { height: 24rem; padding-right: 1rem; }
-  .card { inset: .5rem 1.2rem 1.3rem 0; padding: 2.5rem .85rem 1.25rem; }
-  .tablet { width: min(100%, 12.9rem); padding: 7px; border-radius: 1rem; }
+  .stage { height: 350px; }
+  .tablet { width: min(100%, 218px); padding: 7px; border-radius: 1rem; }
   .tablet .screen { border-radius: .45rem; }
-  .phone { width: min(100%, 9.2rem); padding: 5px; border-radius: 1.4rem; }
+  .phone { width: min(100%, 154px); padding: 5px; border-radius: 1.4rem; }
   .phone .screen { border-radius: 1rem; }
-  .deviceLabel { top: .9rem; left: 1rem; }
   .laptop .screen { border-radius: .4rem .4rem .15rem .15rem; }
-  .description { min-height: 16.5rem; padding-block: 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
