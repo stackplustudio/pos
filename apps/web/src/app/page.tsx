@@ -1,11 +1,9 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   Boxes,
   Check,
   ChefHat,
-  Clock3,
   Laptop,
   Monitor,
   QrCode,
@@ -119,17 +117,19 @@ export default function Home() {
       </header>
 
       <main id="main-content">
-        <section className="mx-auto grid max-w-[1440px] items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:px-12 lg:py-20 [&>*]:min-w-0">
-          <div className="max-w-2xl">
-            <h1 className="text-[clamp(2.25rem,4.5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-brand-ink-dark">
+        <section aria-labelledby="hero-title" className="mx-auto max-w-[1440px] px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 lg:px-12">
+            <h1 id="hero-title" className="mx-auto max-w-5xl text-center text-[clamp(2.25rem,4.5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-brand-ink-dark">
               Kasir cepat di meja,{" "}
               <span className="text-brand-primary">stok dapur ikut tercatat.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-[1.6] text-brand-ink">
+
+            <DeviceShowcase />
+
+            <p className="mx-auto mt-5 max-w-2xl text-center text-base leading-[1.6] text-brand-ink">
               StackPlus POS menyatukan layar kasir, antrean dapur, pemotongan stok bahan baku dari
               resep, serta laporan laba bersih harian untuk bisnis kuliner.
             </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mx-auto mt-6 flex max-w-xl flex-col justify-center gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/auth/login"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-primary px-6 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-primary-dark"
@@ -144,85 +144,7 @@ export default function Home() {
                 Daftarkan outlet baru
               </Link>
             </div>
-            <ul className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-medium text-brand-ink-muted">
-              <li className="inline-flex items-center gap-1.5">
-                <Check size={15} className="text-brand-primary" aria-hidden="true" />
-                <span>Kasir untuk tablet dan desktop</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <Check size={15} className="text-brand-primary" aria-hidden="true" />
-                <span>Stok terpotong sesuai resep</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <Check size={15} className="text-brand-primary" aria-hidden="true" />
-                <span>Pesan lewat QR, bagikan struk digital</span>
-              </li>
-            </ul>
-          </div>
-
-          <aside
-            aria-label="Ringkasan alur operasional StackPlus POS"
-            className="mx-auto w-full max-w-[520px] rounded-2xl border border-brand-line bg-brand-surface p-5 shadow-card sm:p-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-line pb-4">
-              <div>
-                <p className="text-sm font-semibold text-brand-ink-dark">
-                  Ruang Kerja Outlet StackPlus POS
-                </p>
-                <p className="text-xs text-brand-ink-muted">
-                  Empat modul yang berjalan serempak setiap shift
-                </p>
-              </div>
-              <span className="rounded-md bg-brand-surface-alt px-2.5 py-1 text-xs font-medium text-brand-ink">
-                Operasional
-              </span>
-            </div>
-
-            <div className="mt-4 divide-y divide-brand-line">
-              <div className="flex items-start justify-between gap-4 py-3.5 first:pt-1">
-                <div>
-                  <p className="text-xs font-medium text-brand-ink-muted">Kasir &amp; Shift</p>
-                  <p className="mt-0.5 text-sm font-semibold text-brand-ink-dark">
-                    Transaksi Tunai, QRIS, Kasbon &amp; Channel Online
-                  </p>
-                </div>
-                <Clock3 size={18} className="mt-0.5 shrink-0 text-brand-primary" aria-hidden="true" />
-              </div>
-
-              <div className="flex items-start justify-between gap-4 py-3.5">
-                <div>
-                  <p className="text-xs font-medium text-brand-ink-muted">Dapur &amp; Meja QR</p>
-                  <p className="mt-0.5 text-sm font-semibold text-brand-ink-dark">
-                    Kitchen Display antrean masak &amp; order meja mandiri
-                  </p>
-                </div>
-                <ChefHat size={18} className="mt-0.5 shrink-0 text-brand-ink-dark" aria-hidden="true" />
-              </div>
-
-              <div className="flex items-start justify-between gap-4 py-3.5">
-                <div>
-                  <p className="text-xs font-medium text-brand-ink-muted">Inventori Bahan Baku</p>
-                  <p className="mt-0.5 text-sm font-semibold text-brand-ink-dark">
-                    Estimasi sisa stok, stok opname &amp; PO supplier
-                  </p>
-                </div>
-                <Truck size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-              </div>
-
-              <div className="flex items-start justify-between gap-4 py-3.5 last:pb-1">
-                <div>
-                  <p className="text-xs font-medium text-brand-ink-muted">Kontrol Pemilik</p>
-                  <p className="mt-0.5 text-sm font-semibold text-brand-ink-dark">
-                    Laporan laba bersih, alert margin &amp; audit void kasir
-                  </p>
-                </div>
-                <BarChart3 size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-              </div>
-            </div>
-          </aside>
         </section>
-
-        <DeviceShowcase />
 
         <section
           id="alur-kerja"

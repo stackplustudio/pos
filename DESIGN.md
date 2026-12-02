@@ -189,7 +189,7 @@ Gunakan card swipe hanya saat kartu memang merupakan pilihan atau rangkaian yang
 - Semua card tetap dapat dicapai dengan keyboard. Swipe tidak boleh menjadi satu-satunya cara mengakses konten.
 - Jangan autoplay card atau carousel yang memindahkan fokus pengguna.
 
-Preview perangkat landing memakai pengecualian sesuai kebutuhan produk: tiga screenshot dashboard aktual disusun sebagai kartu laptop, tablet, dan ponsel pada semua ukuran layar. Autoplay berinterval 6 detik memiliki kontrol jeda, tidak memindahkan fokus, dan berhenti saat hover, fokus keyboard, tab tersembunyi, atau preview berada di luar viewport. Preferensi reduced motion menonaktifkan autoplay dan transisi; tombol pilihan dan panah tetap tersedia. Swipe manual menghentikan autoplay sampai pengunjung memilih untuk memutarnya lagi.
+Preview perangkat landing muncul langsung setelah headline utama. Screenshot dashboard aktual memakai bezel laptop, tablet, dan ponsel tanpa panel atau kotak pembungkus; hanya satu perangkat terlihat pada satu waktu. Autoplay berinterval 6 detik memiliki kontrol jeda berupa ikon, tidak memindahkan fokus, dan berhenti saat hover, fokus keyboard, tab tersembunyi, atau preview berada di luar viewport. Preferensi reduced motion menonaktifkan autoplay dan transisi; indikator pilihan dan navigasi keyboard tetap tersedia. Swipe manual menghentikan autoplay sampai pengunjung memilih untuk memutarnya lagi. Deskripsi perangkat, resolusi layar, penghitung slide, dan panel ringkasan modul tidak ditampilkan di hero.
 
 ### Comet outline
 
